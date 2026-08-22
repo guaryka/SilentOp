@@ -10,21 +10,21 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       className="relative flex items-center justify-center overflow-hidden"
       style={{
         minHeight: '100vh',
-        backgroundColor: '#070c14'
+        backgroundColor: '#f4f8fb'
       }}
     >
-      {/* Animated background orbs - Ocean Blue */}
+      {/* Animated background orbs - Soft Ocean Blue Glow */}
       <div className="absolute overflow-hidden" style={{ inset: 0, pointerEvents: 'none' }}>
         <div
           className="absolute animate-pulse-glow"
           style={{
             top: '-10rem',
             left: '-10rem',
-            width: '24rem',
-            height: '24rem',
+            width: '28rem',
+            height: '28rem',
             borderRadius: '50%',
-            opacity: 0.15,
-            filter: 'blur(64px)',
+            opacity: 0.12,
+            filter: 'blur(72px)',
             background: 'radial-gradient(circle, #0284c7, transparent)'
           }}
         />
@@ -33,24 +33,24 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           style={{
             bottom: '-10rem',
             right: '-10rem',
-            width: '24rem',
-            height: '24rem',
+            width: '28rem',
+            height: '28rem',
             borderRadius: '50%',
-            opacity: 0.15,
-            filter: 'blur(64px)',
-            background: 'radial-gradient(circle, #06b6d4, transparent)',
+            opacity: 0.12,
+            filter: 'blur(72px)',
+            background: 'radial-gradient(circle, #38bdf8, transparent)',
             animationDelay: '1s'
           }}
         />
       </div>
-      {/* Grid pattern */}
+      {/* Subtle Grid pattern */}
       <div
         className="absolute"
         style={{
           inset: 0,
-          opacity: 0.03,
-          backgroundImage: `linear-gradient(rgba(56, 189, 248, 0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(56, 189, 248, 0.5) 1px, transparent 1px)`,
-          backgroundSize: '60px 60px',
+          opacity: 0.05,
+          backgroundImage: `linear-gradient(rgba(2, 132, 199, 0.3) 1px, transparent 1px), linear-gradient(90deg, rgba(2, 132, 199, 0.3) 1px, transparent 1px)`,
+          backgroundSize: '40px 40px',
         }}
       />
       <div className="relative flex justify-center w-full" style={{ zIndex: 10, padding: '0 1rem' }}>

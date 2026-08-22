@@ -132,28 +132,27 @@ export function AuthForm({ defaultTab }: AuthFormProps) {
             width: '4.5rem',
             height: '4.5rem',
             borderRadius: '1rem',
-            boxShadow: '0 0 30px rgba(56, 189, 248, 0.35), 0 8px 16px rgba(0,0,0,0.4)',
-            border: '1px solid rgba(56, 189, 248, 0.3)',
+            boxShadow: '0 10px 25px rgba(2, 132, 199, 0.2)',
+            border: '1px solid rgba(2, 132, 199, 0.2)',
             objectFit: 'cover'
           }}
         />
-        <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text)', margin: 0, letterSpacing: '-0.025em' }}>
+        <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0f172a', margin: 0, letterSpacing: '-0.025em' }}>
           SilentOp
         </h1>
       </div>
 
       {/* 2. MIDDLE: Form Card */}
       <div 
-        className="card"
         style={{
           width: '100%',
           padding: '2rem 1.75rem',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6)',
-          border: '1px solid var(--border-hover)',
+          boxShadow: '0 20px 40px -15px rgba(2, 132, 199, 0.15), 0 0 1px rgba(0,0,0,0.1)',
+          border: '1px solid rgba(2, 132, 199, 0.15)',
           display: 'flex',
           flexDirection: 'column',
           gap: '1.25rem',
-          background: 'var(--surface)',
+          background: '#ffffff',
           borderRadius: 'var(--radius)'
         }}
       >
@@ -209,11 +208,11 @@ export function AuthForm({ defaultTab }: AuthFormProps) {
             <div 
               style={{ 
                 display: 'flex', 
-                background: 'var(--surface-2)', 
+                background: '#f1f5f9', 
                 padding: '0.25rem', 
                 borderRadius: 'var(--radius-sm)', 
                 position: 'relative',
-                border: '1px solid var(--border)'
+                border: '1px solid #e2e8f0'
               }}
             >
               <button
@@ -224,7 +223,7 @@ export function AuthForm({ defaultTab }: AuthFormProps) {
                   padding: '0.5rem',
                   fontSize: '0.875rem',
                   fontWeight: 600,
-                  color: tab === 'login' ? '#ffffff' : 'var(--text-secondary)',
+                  color: tab === 'login' ? '#ffffff' : '#64748b',
                   background: 'transparent',
                   border: 'none',
                   cursor: 'pointer',
@@ -256,7 +255,7 @@ export function AuthForm({ defaultTab }: AuthFormProps) {
                   padding: '0.5rem',
                   fontSize: '0.875rem',
                   fontWeight: 600,
-                  color: tab === 'register' ? '#ffffff' : 'var(--text-secondary)',
+                  color: tab === 'register' ? '#ffffff' : '#64748b',
                   background: 'transparent',
                   border: 'none',
                   cursor: 'pointer',
