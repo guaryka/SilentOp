@@ -101,26 +101,6 @@ export function Header({ user }: { user: SupabaseUser }) {
           </button>
         )}
 
-        {/* Notification bell */}
-        <div className="user-menu-wrapper" ref={notificationsRef}>
-          <button
-            onClick={() => setNotificationsOpen(v => !v)}
-            className="bell-btn"
-            style={{ position: 'relative' }}
-          >
-            <Bell style={{ width: '1.25rem', height: '1.25rem' }} />
-            <span className="bell-badge" />
-          </button>
-
-          {notificationsOpen && (
-            <div className="user-dropdown" style={{ right: 0, width: '16rem', padding: '1rem', textAlign: 'center', justifyContent: 'center' }}>
-              <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', margin: 0 }}>
-                {t('common.notifications.noUpdates')}
-              </p>
-            </div>
-          )}
-        </div>
-
         {/* User dropdown */}
         <div className="user-menu-wrapper" ref={dropdownRef}>
           <button

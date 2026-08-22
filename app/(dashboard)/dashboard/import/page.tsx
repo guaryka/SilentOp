@@ -727,8 +727,8 @@ export default function ImportPage() {
                 disabled={!selectedFile || importing || !tradingAccountId}
                 className="btn-import-submit"
                 style={{
-                  background: (selectedFile && tradingAccountId) ? 'linear-gradient(135deg, #7c3aed, #a855f7)' : 'var(--surface-3)',
-                  boxShadow: (selectedFile && tradingAccountId) ? '0 4px 16px rgba(124, 58, 237, 0.3)' : 'none'
+                  background: (selectedFile && tradingAccountId) ? 'linear-gradient(135deg, #0284c7, #38bdf8)' : 'var(--surface-3)',
+                  boxShadow: (selectedFile && tradingAccountId) ? '0 4px 16px rgba(2, 132, 199, 0.3)' : 'none'
                 }}
               >
                 {importing ? (

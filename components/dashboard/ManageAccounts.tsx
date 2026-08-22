@@ -301,7 +301,7 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                         <button onClick={cancelEdit} className="btn-secondary" style={{ height: '2.25rem', fontSize: '0.8125rem', padding: '0 1rem' }}>
                           {t('common.actions.cancel')}
                         </button>
-                        <button onClick={() => handleUpdate(acc.id)} className="btn-import-submit" style={{ height: '2.25rem', fontSize: '0.8125rem', padding: '0 1rem', background: 'linear-gradient(135deg, #7c3aed, #a855f7)' }}>
+                        <button onClick={() => handleUpdate(acc.id)} className="btn-import-submit" style={{ height: '2.25rem', fontSize: '0.8125rem', padding: '0 1rem', background: 'linear-gradient(135deg, #0284c7, #38bdf8)' }}>
                           {t('common.actions.save')}
                         </button>
                       </div>
@@ -468,7 +468,7 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                         height: '2.25rem',
                         fontSize: '0.8125rem',
                         padding: '0 1rem',
-                        background: newName.trim() ? 'linear-gradient(135deg, #7c3aed, #a855f7)' : 'var(--surface-3)',
+                        background: newName.trim() ? 'linear-gradient(135deg, #0284c7, #38bdf8)' : 'var(--surface-3)',
                       }}
                     >
                       <Plus style={{ width: '0.875rem', height: '0.875rem', marginRight: '0.25rem' }} />

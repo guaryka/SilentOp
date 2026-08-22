@@ -236,7 +236,7 @@ export function AuthForm({ defaultTab }: AuthFormProps) {
             width: '24rem',
             height: '24rem',
             borderRadius: '50%',
-            background: 'radial-gradient(circle, rgba(124, 58, 237, 0.2) 0%, rgba(124, 58, 237, 0) 70%)',
+            background: 'radial-gradient(circle, rgba(2, 132, 199, 0.2) 0%, rgba(2, 132, 199, 0) 70%)',
             filter: 'blur(40px)',
             pointerEvents: 'none'
           }}
@@ -260,7 +260,7 @@ export function AuthForm({ defaultTab }: AuthFormProps) {
           style={{
             position: 'absolute',
             inset: 0,
-            backgroundImage: 'radial-gradient(rgba(124, 58, 237, 0.08) 1.5px, transparent 1.5px)',
+            backgroundImage: 'radial-gradient(rgba(2, 132, 199, 0.08) 1.5px, transparent 1.5px)',
             backgroundSize: '24px 24px',
             pointerEvents: 'none'
           }}
