@@ -1,7 +1,7 @@
 export const common = {
   nav: {
     overview: 'Overview',
-    calendar: 'Calendar',
+    calendar: 'Trading Calendar',
     analytics: 'Analytics',
     trades: 'Trades',
     journal: 'Journal',
@@ -9,6 +9,13 @@ export const common = {
     settings: 'Settings',
     main: 'Main',
     configuration: 'Configuration'
+  },
+  calendar: {
+    title: 'Trading Calendar',
+    viewModes: {
+      calendar: 'Calendar View',
+      list: 'List View'
+    }
   },
   actions: {
     save: 'Save',

@@ -1,7 +1,7 @@
 export const common = {
   nav: {
     overview: 'Tổng quan',
-    calendar: 'Lịch',
+    calendar: 'Lịch Giao Dịch',
     analytics: 'Phân tích',
     trades: 'Lịch sử lệnh',
     journal: 'Nhật ký',
@@ -10,6 +10,13 @@ export const common = {
     settings: 'Cài đặt',
     main: 'Chính',
     configuration: 'Cấu hình'
+  },
+  calendar: {
+    title: 'Lịch Giao Dịch',
+    viewModes: {
+      calendar: 'Dạng Lịch',
+      list: 'Dạng Danh Sách'
+    }
   },
   actions: {
     save: 'Lưu',

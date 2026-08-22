@@ -25,9 +25,7 @@ const navGroups = [
     title: 'Main',
     items: [
       { href: '/dashboard', icon: LayoutDashboard },
-      { href: '/dashboard/calendar', icon: Calendar },
-      { href: '/dashboard/import', icon: Upload },
-      { href: '/dashboard/api-test', icon: List }
+      { href: '/dashboard/calendar', icon: Calendar }
     ]
   }
 ]
