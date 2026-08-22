@@ -1,10 +1,10 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Eye, EyeOff, Mail, Lock, User, AlertCircle, CheckCircle, TrendingUp, ShieldCheck, Zap } from 'lucide-react'
+import { Eye, EyeOff, Mail, Lock, User, AlertCircle, CheckCircle } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/lib/i18n/LanguageContext'
@@ -110,58 +110,59 @@ export function AuthForm({ defaultTab }: AuthFormProps) {
     setConfirmPassword('')
   }
 
-  if (success) {
-    return (
-      <div className="auth-page animate-fade-in">
-        {/* Left column (Visual) */}
-        <div className="auth-left" style={{ position: 'relative', overflow: 'hidden' }}>
-          <div
-            style={{
-              position: 'absolute',
-              top: '20%',
-              left: '30%',
-              width: '24rem',
-              height: '24rem',
-              borderRadius: '50%',
-              background: 'radial-gradient(circle, rgba(2, 132, 199, 0.25) 0%, rgba(2, 132, 199, 0) 70%)',
-              filter: 'blur(40px)',
-              pointerEvents: 'none'
-            }}
-          />
+  return (
+    <div style={{
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      width: '100%',
+      maxWidth: '26rem',
+      margin: '0 auto',
+      padding: '2rem 1rem',
+      gap: '1.5rem',
+      minHeight: '100vh'
+    }}>
+      {/* 1. TOP: Logo */}
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem', textAlign: 'center' }}>
+        <img
+          src={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/logo.jpg`}
+          alt="SilentOp Logo"
+          style={{
+            width: '4.5rem',
+            height: '4.5rem',
+            borderRadius: '1rem',
+            boxShadow: '0 0 30px rgba(56, 189, 248, 0.35), 0 8px 16px rgba(0,0,0,0.4)',
+            border: '1px solid rgba(56, 189, 248, 0.3)',
+            objectFit: 'cover'
+          }}
+        />
+        <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text)', margin: 0, letterSpacing: '-0.025em' }}>
+          SilentOp
+        </h1>
+      </div>
 
-          <div className="auth-graphic-container z-10 relative">
-            <img
-              src={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/logo.jpg`}
-              alt="SilentOp Brand"
-              className="auth-logo-large"
-            />
-            <h3 className="auth-title-large">{t('auth.register.welcomeTitle')}</h3>
-            <p className="auth-desc-large">{t('auth.register.welcomeDesc')}</p>
-          </div>
-        </div>
-
-        {/* Right column (Success message) */}
-        <div className="auth-right">
-          <div 
-            className="card"
-            style={{
-              width: '100%',
-              maxWidth: '24rem',
-              padding: '2.5rem 2rem',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
-              border: '1px solid var(--border-hover)',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              textAlign: 'center',
-              gap: '1.5rem',
-              background: 'var(--surface)'
-            }}
-          >
+      {/* 2. MIDDLE: Form Card */}
+      <div 
+        className="card"
+        style={{
+          width: '100%',
+          padding: '2rem 1.75rem',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6)',
+          border: '1px solid var(--border-hover)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '1.25rem',
+          background: 'var(--surface)',
+          borderRadius: 'var(--radius)'
+        }}
+      >
+        {success ? (
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '1.25rem' }}>
             <div 
               style={{ 
-                width: '4rem', 
-                height: '4rem', 
+                width: '3.5rem', 
+                height: '3.5rem', 
                 borderRadius: '50%', 
                 display: 'flex', 
                 alignItems: 'center', 
@@ -170,10 +171,10 @@ export function AuthForm({ defaultTab }: AuthFormProps) {
                 color: 'var(--success)'
               }}
             >
-              <CheckCircle style={{ width: '2rem', height: '2rem' }} />
+              <CheckCircle style={{ width: '1.75rem', height: '1.75rem' }} />
             </div>
             <div>
-              <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text)', marginBottom: '0.5rem' }}>
+              <h2 style={{ fontSize: '1.375rem', fontWeight: 800, color: 'var(--text)', marginBottom: '0.5rem' }}>
                 {t('auth.success.title')}
               </h2>
               <p 
@@ -186,7 +187,6 @@ export function AuthForm({ defaultTab }: AuthFormProps) {
                 setSuccess(false)
                 handleTabChange('login')
               }}
-              className="btn btn-variant-default"
               style={{
                 width: '100%',
                 padding: '0.75rem',
@@ -203,172 +203,8 @@ export function AuthForm({ defaultTab }: AuthFormProps) {
               {t('auth.success.backToLogin')}
             </button>
           </div>
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className="auth-page animate-fade-in">
-      {/* Left column (Futuristic Visual & HUD Widgets) */}
-      <div className="auth-left" style={{ position: 'relative', overflow: 'hidden', background: 'radial-gradient(ellipse at top left, rgba(2, 132, 199, 0.15), transparent 70%)' }}>
-        {/* Ambient background glows */}
-        <div
-          style={{
-            position: 'absolute',
-            top: '15%',
-            left: '20%',
-            width: '28rem',
-            height: '28rem',
-            borderRadius: '50%',
-            background: 'radial-gradient(circle, rgba(2, 132, 199, 0.25) 0%, rgba(2, 132, 199, 0) 70%)',
-            filter: 'blur(50px)',
-            pointerEvents: 'none'
-          }}
-        />
-        <div
-          style={{
-            position: 'absolute',
-            bottom: '10%',
-            right: '15%',
-            width: '22rem',
-            height: '22rem',
-            borderRadius: '50%',
-            background: 'radial-gradient(circle, rgba(6, 182, 212, 0.2) 0%, rgba(6, 182, 212, 0) 70%)',
-            filter: 'blur(40px)',
-            pointerEvents: 'none'
-          }}
-        />
-        
-        {/* Subtle grid background overlay */}
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            backgroundImage: 'radial-gradient(rgba(56, 189, 248, 0.12) 1.5px, transparent 1.5px)',
-            backgroundSize: '24px 24px',
-            pointerEvents: 'none'
-          }}
-        />
-
-        {/* Centered Graphic & Brand Info */}
-        <div className="auth-graphic-container z-10 relative" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '1rem', maxWidth: '28rem' }}>
-          <div style={{ position: 'relative', display: 'inline-block' }}>
-            <img
-              src={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/logo.jpg`}
-              alt="SilentOp Brand"
-              className="auth-logo-large"
-              style={{
-                width: '5.5rem',
-                height: '5.5rem',
-                borderRadius: '1.25rem',
-                boxShadow: '0 0 35px rgba(56, 189, 248, 0.4), 0 10px 20px rgba(0,0,0,0.5)',
-                border: '2px solid rgba(56, 189, 248, 0.3)'
-              }}
-            />
-          </div>
-
-          <h3 className="auth-title-large" style={{ fontSize: '1.875rem', fontWeight: 800, color: '#ffffff', letterSpacing: '-0.025em', margin: 0 }}>
-            {tab === 'login' ? 'SilentOp Trading Intelligence' : 'Gia Nhập SilentOp Operating System'}
-          </h3>
-          <p className="auth-desc-large" style={{ fontSize: '0.9375rem', color: '#94a3b8', lineHeight: 1.6, margin: 0 }}>
-            Nền tảng quản lý và đồng bộ nhật ký giao dịch tự động 100% dành cho Trader Quỹ chuyên nghiệp.
-          </p>
-
-          {/* Floating Trading HUD Preview Widgets */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', width: '100%', marginTop: '1.5rem' }}>
-            <div style={{
-              background: 'rgba(15, 23, 42, 0.65)',
-              backdropFilter: 'blur(12px)',
-              border: '1px solid rgba(56, 189, 248, 0.25)',
-              borderRadius: 'var(--radius-sm)',
-              padding: '0.75rem 1rem',
-              textAlign: 'left',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.25rem'
-            }}>
-              <span style={{ fontSize: '0.7rem', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                <TrendingUp style={{ width: '0.875rem', height: '0.875rem', color: '#38bdf8' }} />
-                Win Rate Tỷ Lệ Thắng
-              </span>
-              <span style={{ fontSize: '1.125rem', fontWeight: 800, color: '#38bdf8' }}>78.4%</span>
-            </div>
-
-            <div style={{
-              background: 'rgba(15, 23, 42, 0.65)',
-              backdropFilter: 'blur(12px)',
-              border: '1px solid rgba(16, 185, 129, 0.25)',
-              borderRadius: 'var(--radius-sm)',
-              padding: '0.75rem 1rem',
-              textAlign: 'left',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.25rem'
-            }}>
-              <span style={{ fontSize: '0.7rem', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                <Zap style={{ width: '0.875rem', height: '0.875rem', color: '#10b981' }} />
-                Profit Factor
-              </span>
-              <span style={{ fontSize: '1.125rem', fontWeight: 800, color: '#10b981' }}>2.85</span>
-            </div>
-          </div>
-
-          <div style={{
-            background: 'rgba(15, 23, 42, 0.65)',
-            backdropFilter: 'blur(12px)',
-            border: '1px solid rgba(2, 132, 199, 0.25)',
-            borderRadius: 'var(--radius-sm)',
-            padding: '0.625rem 1rem',
-            width: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            fontSize: '0.75rem',
-            color: '#cbd5e1'
-          }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
-              <ShieldCheck style={{ width: '1rem', height: '1rem', color: '#0284c7' }} />
-              Bảo mật 2 Lớp RLS & API Key
-            </span>
-            <span style={{ color: '#10b981', fontWeight: 700 }}>🟢 Active 24/7</span>
-          </div>
-        </div>
-
-        {/* Bottom dots */}
-        <div className="auth-dots z-10 relative" style={{ marginTop: '2rem' }}>
-          <span className={cn('auth-dot', tab === 'login' ? 'active' : 'inactive')} />
-          <span className={cn('auth-dot', tab === 'register' ? 'active' : 'inactive')} />
-        </div>
-      </div>
-
-      {/* Right column (Modern Form Card) */}
-      <div className="auth-right">
-        <div className="auth-form-wrapper">
-          <div 
-            className="card"
-            style={{
-              padding: '2.5rem 2rem',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6)',
-              border: '1px solid var(--border-hover)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '1.5rem',
-              background: 'var(--surface)',
-              width: '100%',
-              borderRadius: 'var(--radius)'
-            }}
-          >
-            {/* Header */}
-            <div>
-              <h2 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text)', letterSpacing: '-0.025em', margin: 0 }}>
-                {tab === 'login' ? t('auth.login.title') : t('auth.register.title')}
-              </h2>
-              <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginTop: '0.375rem', margin: 0 }}>
-                {tab === 'login' ? t('auth.login.subtitle') : t('auth.register.subtitle')}
-              </p>
-            </div>
-
+        ) : (
+          <>
             {/* Sliding Pill Tab Selector */}
             <div 
               style={{ 
@@ -446,20 +282,20 @@ export function AuthForm({ defaultTab }: AuthFormProps) {
               </button>
             </div>
 
-            {/* Form with exit/enter animation */}
+            {/* Form */}
             <AnimatePresence mode="wait">
               <motion.form
                 key={tab}
-                initial={{ opacity: 0, y: 10 }}
+                initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
+                exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.15 }}
                 onSubmit={handleSubmit}
-                className="form-container"
+                style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
               >
                 {authError && (
                   <div className="feedback-alert feedback-alert-danger">
-                    <AlertCircle className="w-4 h-4 shrink-0" style={{ width: '1rem', height: '1rem', marginTop: '2px' }} />
+                    <AlertCircle style={{ width: '1rem', height: '1rem', marginTop: '2px', flexShrink: 0 }} />
                     <p>{authError}</p>
                   </div>
                 )}
@@ -500,7 +336,7 @@ export function AuthForm({ defaultTab }: AuthFormProps) {
 
                 {/* Password */}
                 <div className="form-group">
-                  <div style={{ display: 'flex', alignItems: 'center', justifySelf: 'stretch', justifyContent: 'space-between', width: '100%' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
                     <label className="form-label">{t('auth.fields.password')}</label>
                     {tab === 'login' && (
                       <Link
@@ -527,7 +363,7 @@ export function AuthForm({ defaultTab }: AuthFormProps) {
                       onClick={() => setShowPassword(v => !v)}
                       className="input-icon-right"
                     >
-                      {showPassword ? <EyeOff className="w-4 h-4" style={{ width: '1rem', height: '1rem' }} /> : <Eye className="w-4 h-4" style={{ width: '1rem', height: '1rem' }} />}
+                      {showPassword ? <EyeOff style={{ width: '1rem', height: '1rem' }} /> : <Eye style={{ width: '1rem', height: '1rem' }} />}
                     </button>
                   </div>
                   {errors.password && <p className="form-error-msg">{errors.password}</p>}
@@ -577,12 +413,12 @@ export function AuthForm({ defaultTab }: AuthFormProps) {
                   disabled={loading}
                   className="btn-primary"
                   style={{
-                    marginTop: '0.75rem',
+                    marginTop: '0.5rem',
                     background: 'linear-gradient(135deg, #0284c7, #38bdf8)',
                     color: '#ffffff',
                     border: 'none',
                     borderRadius: 'var(--radius-sm)',
-                    padding: '0.875rem',
+                    padding: '0.75rem',
                     fontSize: '0.9375rem',
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -604,9 +440,14 @@ export function AuthForm({ defaultTab }: AuthFormProps) {
                 </button>
               </motion.form>
             </AnimatePresence>
-          </div>
-        </div>
+          </>
+        )}
       </div>
+
+      {/* 3. BOTTOM: Footer Copyright / Authoright */}
+      <footer style={{ textAlign: 'center', fontSize: '0.75rem', color: 'var(--text-muted)', opacity: 0.8 }}>
+        &copy; {new Date().getFullYear()} Guaryka Ltd. All Rights Reserved.
+      </footer>
     </div>
   )
 }

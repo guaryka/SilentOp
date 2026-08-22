@@ -10,10 +10,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       className="relative flex items-center justify-center overflow-hidden"
       style={{
         minHeight: '100vh',
-        backgroundColor: '#0a0a0f'
+        backgroundColor: '#070c14'
       }}
     >
-      {/* Animated background orbs */}
+      {/* Animated background orbs - Ocean Blue */}
       <div className="absolute overflow-hidden" style={{ inset: 0, pointerEvents: 'none' }}>
         <div
           className="absolute animate-pulse-glow"
@@ -23,9 +23,9 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             width: '24rem',
             height: '24rem',
             borderRadius: '50%',
-            opacity: 0.2,
+            opacity: 0.15,
             filter: 'blur(64px)',
-            background: 'radial-gradient(circle, #7c3aed, transparent)'
+            background: 'radial-gradient(circle, #0284c7, transparent)'
           }}
         />
         <div
@@ -36,24 +36,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             width: '24rem',
             height: '24rem',
             borderRadius: '50%',
-            opacity: 0.2,
+            opacity: 0.15,
             filter: 'blur(64px)',
             background: 'radial-gradient(circle, #06b6d4, transparent)',
             animationDelay: '1s'
-          }}
-        />
-        <div
-          className="absolute"
-          style={{
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            width: '38rem',
-            height: '38rem',
-            borderRadius: '50%',
-            opacity: 0.05,
-            filter: 'blur(64px)',
-            background: 'radial-gradient(circle, #a855f7, transparent)'
           }}
         />
       </div>
@@ -63,7 +49,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         style={{
           inset: 0,
           opacity: 0.03,
-          backgroundImage: `linear-gradient(rgba(124, 58, 237, 0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(124, 58, 237, 0.5) 1px, transparent 1px)`,
+          backgroundImage: `linear-gradient(rgba(56, 189, 248, 0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(56, 189, 248, 0.5) 1px, transparent 1px)`,
           backgroundSize: '60px 60px',
         }}
       />
