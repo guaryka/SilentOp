@@ -376,52 +376,6 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                           </button>
                         </div>
 
-                        {/* API Key Box */}
-                        {acc.api_key_encrypted && (
-                          <div style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            background: 'var(--surface-3)',
-                            padding: '0.375rem 0.625rem',
-                            borderRadius: 'var(--radius-sm)',
-                            fontSize: '0.75rem',
-                            border: '1px solid var(--border)',
-                          }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', overflow: 'hidden' }}>
-                              <Key style={{ width: '0.875rem', height: '0.875rem', color: 'var(--primary-light)', flexShrink: 0 }} />
-                              <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>API Key:</span>
-                              <code style={{ fontFamily: 'monospace', color: 'var(--text)', background: 'rgba(0,0,0,0.3)', padding: '0.125rem 0.375rem', borderRadius: '4px' }}>
-                                {visibleKeyId === acc.id
-                                  ? acc.api_key_encrypted
-                                  : `${acc.api_key_encrypted.slice(0, 7)}••••••••${acc.api_key_encrypted.slice(-4)}`}
-                              </code>
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                              <button
-                                type="button"
-                                onClick={() => setVisibleKeyId(visibleKeyId === acc.id ? null : acc.id)}
-                                style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '0.25rem' }}
-                                title={visibleKeyId === acc.id ? 'Hide API Key' : 'Show API Key'}
-                              >
-                                {visibleKeyId === acc.id ? <EyeOff style={{ width: '0.875rem', height: '0.875rem' }} /> : <Eye style={{ width: '0.875rem', height: '0.875rem' }} />}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  navigator.clipboard.writeText(acc.api_key_encrypted || '')
-                                  setCopiedKeyId(acc.id)
-                                  setTimeout(() => setCopiedKeyId(null), 2000)
-                                }}
-                                style={{ background: 'none', border: 'none', color: copiedKeyId === acc.id ? '#10b981' : 'var(--text-muted)', cursor: 'pointer', padding: '0.25rem' }}
-                                title="Copy API Key"
-                              >
-                                {copiedKeyId === acc.id ? <Check style={{ width: '0.875rem', height: '0.875rem' }} /> : <Copy style={{ width: '0.875rem', height: '0.875rem' }} />}
-                              </button>
-                            </div>
-                          </div>
-                        )}
-
                         {/* Button Toggle Hướng Dẫn Tích Hợp MT5 EA */}
                         <button
                           type="button"
@@ -532,7 +486,7 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                             {/* Step 4 & 5 */}
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', lineHeight: 1.4 }}>
                               <span style={{ fontWeight: 600, color: 'var(--text)' }}>
-                                4. Cài đặt EA & Điền tham số Inputs:
+                                4. Cài đặt EA & Điền AccountId:
                               </span>
                               <span style={{ color: 'var(--text-secondary)', paddingLeft: '0.5rem' }}>
                                 Cài đặt EA <strong>SilentOp.mq5</strong> vào MT5, kéo EA vào Biểu đồ. Trong tab <strong>Inputs</strong>:
@@ -541,11 +495,6 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                                 <li>
                                   Điền <strong>AccountId</strong> = <code>{currentAccountId}</code>
                                 </li>
-                                {acc.api_key_encrypted && (
-                                  <li>
-                                    Điền <strong>ApiKey</strong> = <code>{acc.api_key_encrypted}</code>
-                                  </li>
-                                )}
                               </ul>
                             </div>
                           </motion.div>
