@@ -495,7 +495,7 @@ export function CalendarView({ trades, accounts }: CalendarViewProps) {
         {/* Bottom Section: Monthly Metrics Summary Card */}
         <div className="card flex flex-col" style={{ padding: '1.25rem', gap: '1.25rem' }}>
           <div>
-            <h3 style={{ fontSize: '1rem', fontWeight: 600, color: '#ffffff' }}>
+            <h3 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text)' }}>
               {locale === 'en' ? 'Monthly Metrics Summary' : 'Tổng kết chỉ số hàng tháng'}
             </h3>
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>

@@ -228,7 +228,7 @@ export function DashboardOverview({ trades, user, accounts }: DashboardOverviewP
         {/* Equity Curve Chart */}
         <div className="card dashboard-card-fs" style={{ padding: '1.25rem' }}>
           <div style={{ marginBottom: '0.5rem' }}>
-            <h3 style={{ fontSize: '1rem', fontWeight: 600, color: '#ffffff' }}>{t('dashboard.charts.equityCurve')}</h3>
+            <h3 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text)' }}>{t('dashboard.charts.equityCurve')}</h3>
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
               {locale === 'en' 
                 ? `Accumulated growth starting from ${formatCurrency(startingBalance)} balance` 
@@ -294,7 +294,7 @@ export function DashboardOverview({ trades, user, accounts }: DashboardOverviewP
         {/* Trade distribution / stats */}
         <div className="card dashboard-card-fs" style={{ padding: '1.25rem' }}>
           <div style={{ marginBottom: '0.5rem' }}>
-            <h3 style={{ fontSize: '1rem', fontWeight: 600, color: '#ffffff' }}>
+            <h3 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text)' }}>
               {locale === 'en' ? 'Performance Metrics' : 'Chỉ số hiệu suất'}
             </h3>
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>

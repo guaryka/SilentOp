@@ -11,16 +11,13 @@ import {
   Trash2,
   Check,
   AlertCircle,
-  Key,
-  Eye,
-  EyeOff,
   Copy,
   Hash,
   HelpCircle,
   ChevronDown,
   ChevronUp,
-  ExternalLink,
-  Bot
+  Bot,
+  Sparkles
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { TradingAccount } from '@/types/supabase'
@@ -35,16 +32,6 @@ interface ManageAccountsProps {
 }
 
 const WEBREQUEST_URL = 'https://dhntzdxkzdiakymgbjqg.supabase.co/rest/v1/trades'
-
-function generateApiKey() {
-  const bytes = new Uint8Array(16)
-  if (typeof window !== 'undefined' && window.crypto) {
-    window.crypto.getRandomValues(bytes)
-  } else {
-    for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256)
-  }
-  return 'sk_live_' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')
-}
 
 export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: ManageAccountsProps) {
   const { t } = useTranslation()
@@ -62,11 +49,9 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
   const [newBalance, setNewBalance] = useState(100000)
 
   // UI Interactive States
-  const [visibleKeyId, setVisibleKeyId] = useState<string | null>(null)
-  const [copiedKeyId, setCopiedKeyId] = useState<string | null>(null)
   const [copiedAccountId, setCopiedAccountId] = useState<string | null>(null)
   const [copiedUrl, setCopiedUrl] = useState(false)
-  const [showGuideAccountId, setShowGuideAccountId] = useState<string | null>(null)
+  const [showGlobalGuide, setShowGlobalGuide] = useState(false)
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
@@ -152,13 +137,11 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
     setErrorMsg(null)
     setSuccessMsg(null)
 
-    // Generate random UUID for account_id and API Key
+    // Generate random UUID for account_id
     const generatedAccountId = typeof window !== 'undefined' && window.crypto && window.crypto.randomUUID 
       ? window.crypto.randomUUID() 
       : `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`
     
-    const keyToSave = generateApiKey()
-
     const { error } = await supabase
       .from('trading_accounts')
       .insert({
@@ -168,13 +151,12 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
         platform: 'the5er_mt5',
         status: 'active',
         account_id: generatedAccountId,
-        api_key_encrypted: keyToSave,
       })
 
     if (error) {
       setErrorMsg(error.message)
     } else {
-      setSuccessMsg(`Đã tạo thành công tài khoản "${newName.trim()}"!`)
+      setSuccessMsg(`Đã tạo thành công ví "${newName.trim()}"!`)
       setShowCreate(false)
       setNewName('')
       setNewBalance(100000)
@@ -206,8 +188,8 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
             style={{
               position: 'absolute',
               inset: 0,
-              background: 'rgba(0,0,0,0.6)',
-              backdropFilter: 'blur(4px)',
+              background: 'rgba(15, 23, 42, 0.65)',
+              backdropFilter: 'blur(6px)',
               zIndex: -1,
             }}
           />
@@ -225,8 +207,9 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
               display: 'flex',
               flexDirection: 'column',
               padding: 0,
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
-              border: '1px solid var(--border-hover)',
+              boxShadow: '0 25px 50px -12px rgba(2, 132, 199, 0.2), 0 0 1px rgba(0,0,0,0.1)',
+              border: '1px solid var(--border)',
+              background: 'var(--surface)'
             }}
           >
             {/* Header */}
@@ -235,23 +218,40 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '1rem 1.25rem',
+                padding: '1.25rem 1.5rem',
                 borderBottom: '1px solid var(--border)',
+                background: 'var(--surface)'
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Settings style={{ width: '1.125rem', height: '1.125rem', color: 'var(--primary-light)' }} />
-                <h3 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text)', margin: 0 }}>
-                  {t('common.accounts.manage')}
-                </h3>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
+                <div style={{
+                  width: '2.25rem',
+                  height: '2.25rem',
+                  borderRadius: '0.5rem',
+                  background: 'var(--primary-glow)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'var(--primary)'
+                }}>
+                  <Settings style={{ width: '1.25rem', height: '1.25rem' }} />
+                </div>
+                <div>
+                  <h3 style={{ fontSize: '1.0625rem', fontWeight: 700, color: 'var(--text)', margin: 0 }}>
+                    {t('common.accounts.manage')}
+                  </h3>
+                  <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: 0, marginTop: '0.125rem' }}>
+                    Quản lý danh sách Ví giao dịch và cấu hình đồng bộ EA
+                  </p>
+                </div>
               </div>
-              <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '0.25rem' }}>
+              <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '0.375rem', borderRadius: '0.375rem' }}>
                 <X style={{ width: '1.25rem', height: '1.25rem' }} />
               </button>
             </div>
 
             {/* Content List */}
-            <div style={{ padding: '1rem 1.25rem', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <div style={{ padding: '1.25rem', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '1rem', background: 'var(--background)' }}>
               {errorMsg && (
                 <div className="feedback-alert feedback-alert-danger">
                   <AlertCircle style={{ width: '1rem', height: '1rem', marginTop: '2px', flexShrink: 0 }} />
@@ -265,9 +265,130 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                 </div>
               )}
 
+              {/* Global Header Integration Guide Toggle Button */}
+              <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowGlobalGuide(v => !v)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    width: '100%',
+                    padding: '0.625rem 0.875rem',
+                    background: showGlobalGuide ? 'var(--primary-glow)' : 'var(--surface)',
+                    border: '1px solid var(--primary)',
+                    borderRadius: 'var(--radius-sm)',
+                    color: 'var(--primary)',
+                    fontSize: '0.8125rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease-in-out',
+                    boxShadow: '0 2px 8px rgba(2, 132, 199, 0.08)'
+                  }}
+                >
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <Bot style={{ width: '1.125rem', height: '1.125rem', color: 'var(--primary)' }} />
+                    📖 Hướng dẫn cấu hình kết nối Bot EA MT5
+                  </span>
+                  {showGlobalGuide ? <ChevronUp style={{ width: '1rem', height: '1rem' }} /> : <ChevronDown style={{ width: '1rem', height: '1rem' }} />}
+                </button>
+
+                {/* Expandable Step-by-Step MT5 Setup Guide */}
+                {showGlobalGuide && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    style={{
+                      background: 'var(--surface)',
+                      padding: '1rem 1.125rem',
+                      borderRadius: 'var(--radius-sm)',
+                      border: '1px solid var(--border)',
+                      fontSize: '0.78125rem',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.75rem',
+                      marginTop: '0.5rem',
+                      boxShadow: '0 4px 12px rgba(0,0,0,0.03)'
+                    }}
+                  >
+                    <span style={{ fontWeight: 700, color: 'var(--primary)', fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
+                      <HelpCircle style={{ width: '1rem', height: '1rem' }} />
+                      Các bước cài đặt phần mềm MT5:
+                    </span>
+
+                    {/* Step 1 */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', lineHeight: 1.5 }}>
+                      <span style={{ fontWeight: 700, color: 'var(--text)' }}>
+                        1. Mở cửa sổ Cấu hình MT5:
+                      </span>
+                      <span style={{ color: 'var(--text-secondary)', paddingLeft: '0.5rem' }}>
+                        Mở MT5 &rarr; Chọn <strong>Tools</strong> &rarr; <strong>Options</strong> (hoặc nhấn tổ hợp phím <code>Ctrl + O</code>) &rarr; Chuyển sang thẻ <strong>Expert Advisors</strong>.
+                      </span>
+                    </div>
+
+                    {/* Step 2 */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', lineHeight: 1.5 }}>
+                      <span style={{ fontWeight: 700, color: 'var(--text)' }}>
+                        2. Bật WebRequest & Thêm URL Server:
+                      </span>
+                      <span style={{ color: 'var(--text-secondary)', paddingLeft: '0.5rem' }}>
+                        Tích chọn ô <strong>"Allow WebRequest for listed URL:"</strong> và thêm đường dẫn URL bên dưới vào danh sách:
+                      </span>
+                      <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        background: 'var(--surface-2)',
+                        padding: '0.5rem 0.75rem',
+                        borderRadius: '0.375rem',
+                        marginTop: '0.25rem',
+                        border: '1px solid var(--border)'
+                      }}>
+                        <code style={{ fontFamily: 'monospace', color: 'var(--primary)', wordBreak: 'break-all', fontSize: '0.75rem', fontWeight: 700 }}>
+                          {WEBREQUEST_URL}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(WEBREQUEST_URL)
+                            setCopiedUrl(true)
+                            setTimeout(() => setCopiedUrl(false), 2000)
+                          }}
+                          style={{ background: 'var(--surface)', border: '1px solid var(--border)', color: copiedUrl ? '#10b981' : 'var(--primary)', cursor: 'pointer', padding: '0.25rem 0.5rem', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 700, flexShrink: 0 }}
+                          title="Copy URL WebRequest"
+                        >
+                          {copiedUrl ? <Check style={{ width: '0.875rem', height: '0.875rem' }} /> : <Copy style={{ width: '0.875rem', height: '0.875rem' }} />}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Step 3 */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', lineHeight: 1.5 }}>
+                      <span style={{ fontWeight: 700, color: 'var(--text)' }}>
+                        3. Bật Algo Trading:
+                      </span>
+                      <span style={{ color: 'var(--text-secondary)', paddingLeft: '0.5rem' }}>
+                        Tích chọn <strong>"Allow Algo Trading"</strong> và đảm bảo nút <strong>Algo Trading</strong> trên thanh công cụ MT5 đang bật màu xanh 🟢.
+                      </span>
+                    </div>
+
+                    {/* Step 4 */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', lineHeight: 1.5 }}>
+                      <span style={{ fontWeight: 700, color: 'var(--text)' }}>
+                        4. Điền AccountId cho EA:
+                      </span>
+                      <span style={{ color: 'var(--text-secondary)', paddingLeft: '0.5rem' }}>
+                        Kéo EA <strong>SilentOp.mq5</strong> vào Biểu đồ MT5. Trong phần <strong>Inputs</strong>, copy mã <strong>Account ID (UID)</strong> của Ví tương ứng phía dưới và dán vào tham số <code>AccountId</code>.
+                      </span>
+                    </div>
+                  </motion.div>
+                )}
+              </div>
+
               {/* Accounts List */}
               {accounts.map((acc) => {
-                const isShowingGuide = showGuideAccountId === acc.id
                 const currentAccountId = acc.account_id || acc.id
 
                 return (
@@ -276,27 +397,29 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                     style={{
                       display: 'flex',
                       flexDirection: 'column',
-                      gap: '0.5rem',
-                      padding: '0.875rem 1rem',
-                      background: 'var(--surface-2)',
+                      gap: '0.75rem',
+                      padding: '1rem 1.125rem',
+                      background: 'var(--surface)',
                       borderRadius: 'var(--radius-sm)',
-                      border: editId === acc.id ? '1px solid var(--primary)' : '1px solid var(--border)',
+                      border: editId === acc.id ? '2px solid var(--primary)' : '1px solid var(--border)',
+                      boxShadow: '0 4px 12px rgba(0, 0, 0, 0.03)'
                     }}
                   >
                     {editId === acc.id ? (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                          <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
+                          <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
                             {t('common.accounts.name')}
                           </label>
                           <input
                             className="input-field"
                             value={editName}
                             onChange={(e) => setEditName(e.target.value)}
+                            style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', color: 'var(--text)', padding: '0.5rem 0.75rem', borderRadius: '0.375rem', fontSize: '0.875rem' }}
                           />
                         </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                          <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
+                          <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
                             {t('common.accounts.balance')}
                           </label>
                           <input
@@ -304,6 +427,7 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                             type="number"
                             value={editBalance}
                             onChange={(e) => setEditBalance(parseFloat(e.target.value) || 0)}
+                            style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', color: 'var(--text)', padding: '0.5rem 0.75rem', borderRadius: '0.375rem', fontSize: '0.875rem' }}
                           />
                         </div>
 
@@ -311,34 +435,34 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                           <button onClick={cancelEdit} className="btn-secondary" style={{ height: '2.25rem', fontSize: '0.8125rem', padding: '0 1rem' }}>
                             {t('common.actions.cancel')}
                           </button>
-                          <button onClick={() => handleUpdate(acc.id)} className="btn-import-submit" style={{ height: '2.25rem', fontSize: '0.8125rem', padding: '0 1rem', background: 'linear-gradient(135deg, #0284c7, #38bdf8)' }}>
+                          <button onClick={() => handleUpdate(acc.id)} className="btn-import-submit" style={{ height: '2.25rem', fontSize: '0.8125rem', padding: '0 1rem', background: 'linear-gradient(135deg, #0284c7, #38bdf8)', color: '#ffffff', border: 'none', borderRadius: '0.375rem', fontWeight: 600 }}>
                             {t('common.actions.save')}
                           </button>
                         </div>
                       </div>
                     ) : (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', width: '100%' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem', width: '100%' }}>
                         <div style={{ display: 'flex', alignItems: 'center', width: '100%', justifyContent: 'space-between' }}>
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <p style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--text)', margin: 0 }}>{acc.name}</p>
-                            <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: 0, marginTop: '0.125rem' }}>
-                              The5ers MT5 &middot; Số dư ban đầu: <strong>{formatCurrency(Number(acc.starting_balance))}</strong>
+                            <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: 0, marginTop: '0.25rem' }}>
+                              The5ers MT5 &middot; Số dư ban đầu: <strong style={{ color: 'var(--primary)', fontWeight: 700 }}>{formatCurrency(Number(acc.starting_balance))}</strong>
                             </p>
                           </div>
-                          <div style={{ display: 'flex', gap: '0.5rem' }}>
+                          <div style={{ display: 'flex', gap: '0.375rem' }}>
                             <button
                               onClick={() => startEdit(acc)}
-                              style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '0.25rem' }}
+                              style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', color: 'var(--text-secondary)', cursor: 'pointer', padding: '0.375rem', borderRadius: '0.375rem' }}
                               title={t('common.actions.edit')}
                             >
-                              <Pencil style={{ width: '1rem', height: '1rem' }} />
+                              <Pencil style={{ width: '0.875rem', height: '0.875rem' }} />
                             </button>
                             <button
                               onClick={() => handleDelete(acc.id)}
-                              style={{ background: 'none', border: 'none', color: 'var(--danger)', cursor: 'pointer', padding: '0.25rem' }}
+                              style={{ background: 'var(--danger-bg)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--danger)', cursor: 'pointer', padding: '0.375rem', borderRadius: '0.375rem' }}
                               title={t('common.actions.delete')}
                             >
-                              <Trash2 style={{ width: '1rem', height: '1rem' }} />
+                              <Trash2 style={{ width: '0.875rem', height: '0.875rem' }} />
                             </button>
                           </div>
                         </div>
@@ -348,8 +472,8 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
-                          background: 'var(--surface-3)',
-                          padding: '0.375rem 0.625rem',
+                          background: 'var(--surface-2)',
+                          padding: '0.5rem 0.75rem',
                           borderRadius: 'var(--radius-sm)',
                           fontSize: '0.75rem',
                           border: '1px solid var(--border)',
@@ -357,7 +481,7 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', overflow: 'hidden' }}>
                             <Hash style={{ width: '0.875rem', height: '0.875rem', color: '#10b981', flexShrink: 0 }} />
                             <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>Account ID (UID):</span>
-                            <code style={{ fontFamily: 'monospace', color: '#10b981', background: 'rgba(0,0,0,0.3)', padding: '0.125rem 0.375rem', borderRadius: '4px' }}>
+                            <code style={{ fontFamily: 'monospace', color: 'var(--primary)', background: 'var(--surface)', border: '1px solid var(--border)', padding: '0.125rem 0.5rem', borderRadius: '4px', fontWeight: 700 }}>
                               {currentAccountId}
                             </code>
                           </div>
@@ -368,137 +492,13 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                               setCopiedAccountId(acc.id)
                               setTimeout(() => setCopiedAccountId(null), 2000)
                             }}
-                            style={{ background: 'none', border: 'none', color: copiedAccountId === acc.id ? '#10b981' : 'var(--primary-light)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem', fontWeight: 600 }}
+                            style={{ background: 'var(--surface)', border: '1px solid var(--border)', color: copiedAccountId === acc.id ? '#10b981' : 'var(--primary)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem', fontWeight: 700, padding: '0.25rem 0.5rem', borderRadius: '4px' }}
                             title="Copy Account ID để dán vào Bot MT5 hoặc Import CSV"
                           >
                             {copiedAccountId === acc.id ? <Check style={{ width: '0.875rem', height: '0.875rem' }} /> : <Copy style={{ width: '0.875rem', height: '0.875rem' }} />}
                             {copiedAccountId === acc.id ? 'Copied' : 'Copy ID'}
                           </button>
                         </div>
-
-                        {/* Button Toggle Hướng Dẫn Tích Hợp MT5 EA */}
-                        <button
-                          type="button"
-                          onClick={() => setShowGuideAccountId(isShowingGuide ? null : acc.id)}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            width: '100%',
-                            padding: '0.4rem 0.625rem',
-                            marginTop: '0.25rem',
-                            background: isShowingGuide ? 'rgba(2, 132, 199, 0.12)' : 'transparent',
-                            border: '1px dashed var(--primary-light)',
-                            borderRadius: 'var(--radius-sm)',
-                            color: 'var(--primary-light)',
-                            fontSize: '0.75rem',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                            transition: 'all 0.2s ease-in-out'
-                          }}
-                        >
-                          <span style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
-                            <Bot style={{ width: '0.875rem', height: '0.875rem', color: 'var(--primary-light)' }} />
-                            Hướng dẫn tích hợp Bot EA MT5 cho Ví này
-                          </span>
-                          {isShowingGuide ? <ChevronUp style={{ width: '0.875rem', height: '0.875rem' }} /> : <ChevronDown style={{ width: '0.875rem', height: '0.875rem' }} />}
-                        </button>
-
-                        {/* Expandable Step-by-Step MT5 Setup Guide */}
-                        {isShowingGuide && (
-                          <motion.div
-                            initial={{ opacity: 0, height: 0 }}
-                            animate={{ opacity: 1, height: 'auto' }}
-                            exit={{ opacity: 0, height: 0 }}
-                            style={{
-                              background: 'var(--surface-3)',
-                              padding: '0.875rem',
-                              borderRadius: 'var(--radius-sm)',
-                              border: '1px solid var(--border-hover)',
-                              fontSize: '0.75rem',
-                              display: 'flex',
-                              flexDirection: 'column',
-                              gap: '0.625rem',
-                              marginTop: '0.25rem'
-                            }}
-                          >
-                            <span style={{ fontWeight: 700, color: 'var(--primary-light)', fontSize: '0.8125rem', display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
-                              <HelpCircle style={{ width: '0.875rem', height: '0.875rem' }} />
-                              Các bước kết nối Bot MT5 EA với Ví này:
-                            </span>
-
-                            {/* Step 1 */}
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', lineHeight: 1.4 }}>
-                              <span style={{ fontWeight: 600, color: 'var(--text)' }}>
-                                1. Mở phần mềm MT5:
-                              </span>
-                              <span style={{ color: 'var(--text-secondary)', paddingLeft: '0.5rem' }}>
-                                Chọn <strong>Tools</strong> &rarr; <strong>Options</strong> (hoặc bấm <code>Ctrl + O</code>) &rarr; Chuyển sang thẻ <strong>Expert Advisors</strong>.
-                              </span>
-                            </div>
-
-                            {/* Step 2 */}
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', lineHeight: 1.4 }}>
-                              <span style={{ fontWeight: 600, color: 'var(--text)' }}>
-                                2. Bật WebRequest cho URL Supabase:
-                              </span>
-                              <span style={{ color: 'var(--text-secondary)', paddingLeft: '0.5rem' }}>
-                                Tích chọn vào ô <strong>"Allow WebRequest for listed URL:"</strong> và thêm URL bên dưới:
-                              </span>
-                              <div style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                                background: 'rgba(0,0,0,0.3)',
-                                padding: '0.375rem 0.5rem',
-                                borderRadius: '4px',
-                                marginTop: '0.25rem',
-                                border: '1px solid var(--border)'
-                              }}>
-                                <code style={{ fontFamily: 'monospace', color: '#10b981', wordBreak: 'break-all', fontSize: '0.7rem' }}>
-                                  {WEBREQUEST_URL}
-                                </code>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    navigator.clipboard.writeText(WEBREQUEST_URL)
-                                    setCopiedUrl(true)
-                                    setTimeout(() => setCopiedUrl(false), 2000)
-                                  }}
-                                  style={{ background: 'none', border: 'none', color: copiedUrl ? '#10b981' : 'var(--primary-light)', cursor: 'pointer', padding: '0.125rem 0.25rem', flexShrink: 0 }}
-                                  title="Copy URL WebRequest"
-                                >
-                                  {copiedUrl ? <Check style={{ width: '0.875rem', height: '0.875rem' }} /> : <Copy style={{ width: '0.875rem', height: '0.875rem' }} />}
-                                </button>
-                              </div>
-                            </div>
-
-                            {/* Step 3 */}
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', lineHeight: 1.4 }}>
-                              <span style={{ fontWeight: 600, color: 'var(--text)' }}>
-                                3. Bật Algo Trading:
-                              </span>
-                              <span style={{ color: 'var(--text-secondary)', paddingLeft: '0.5rem' }}>
-                                Tích chọn <strong>"Allow Algo Trading"</strong> trong cửa sổ Options và đảm bảo nút <strong>Algo Trading</strong> trên thanh công cụ MT5 đang sáng màu xanh 🟢.
-                              </span>
-                            </div>
-
-                            {/* Step 4 & 5 */}
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', lineHeight: 1.4 }}>
-                              <span style={{ fontWeight: 600, color: 'var(--text)' }}>
-                                4. Cài đặt EA & Điền AccountId:
-                              </span>
-                              <span style={{ color: 'var(--text-secondary)', paddingLeft: '0.5rem' }}>
-                                Cài đặt EA <strong>SilentOp.mq5</strong> vào MT5, kéo EA vào Biểu đồ. Trong tab <strong>Inputs</strong>:
-                              </span>
-                              <ul style={{ paddingLeft: '1.5rem', color: 'var(--text-secondary)', margin: '0.25rem 0 0 0' }}>
-                                <li>
-                                  Điền <strong>AccountId</strong> = <code>{currentAccountId}</code>
-                                </li>
-                              </ul>
-                            </div>
-                          </motion.div>
-                        )}
                       </div>
                     )}
                   </div>
@@ -511,18 +511,23 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                   style={{
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: '0.75rem',
-                    padding: '1rem',
-                    background: 'var(--surface-2)',
+                    gap: '0.875rem',
+                    padding: '1.125rem',
+                    background: 'var(--surface)',
                     borderRadius: 'var(--radius-sm)',
-                    border: '1px solid var(--border-hover)',
+                    border: '1px solid var(--border)',
+                    boxShadow: '0 4px 16px rgba(0,0,0,0.04)'
                   }}
                 >
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--primary-light)' }}>
-                    {t('common.accounts.addNew')}
-                  </span>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                    <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
+                    <Sparkles style={{ width: '0.875rem', height: '0.875rem', color: 'var(--primary)' }} />
+                    <span style={{ fontSize: '0.8125rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--primary)' }}>
+                      {t('common.accounts.addNew')}
+                    </span>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
+                    <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
                       Tên Ví / Tài Khoản (* Bắt buộc)
                     </label>
                     <input
@@ -530,10 +535,12 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                       placeholder="Ví dụ: The5ers 100k Challenge, Live Account..."
                       value={newName}
                       onChange={(e) => setNewName(e.target.value)}
+                      style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', color: 'var(--text)', padding: '0.5rem 0.75rem', borderRadius: '0.375rem', fontSize: '0.875rem' }}
                     />
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                    <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
+                    <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
                       Số dư ban đầu ($)
                     </label>
                     <input
@@ -542,10 +549,11 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                       placeholder="100000"
                       value={newBalance}
                       onChange={(e) => setNewBalance(parseFloat(e.target.value) || 0)}
+                      style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', color: 'var(--text)', padding: '0.5rem 0.75rem', borderRadius: '0.375rem', fontSize: '0.875rem' }}
                     />
                   </div>
 
-                  <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '0.25rem' }}>
+                  <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '0.375rem' }}>
                     <button onClick={() => { setShowCreate(false); setNewName('') }} className="btn-secondary" style={{ height: '2.25rem', fontSize: '0.8125rem', padding: '0 1rem' }}>
                       {t('common.actions.cancel')}
                     </button>
@@ -556,8 +564,13 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                       style={{
                         height: '2.25rem',
                         fontSize: '0.8125rem',
-                        padding: '0 1rem',
+                        padding: '0 1.25rem',
                         background: newName.trim() ? 'linear-gradient(135deg, #0284c7, #38bdf8)' : 'var(--surface-3)',
+                        color: '#ffffff',
+                        border: 'none',
+                        borderRadius: '0.375rem',
+                        fontWeight: 700,
+                        boxShadow: newName.trim() ? '0 4px 12px rgba(2, 132, 199, 0.3)' : 'none'
                       }}
                     >
                       <Plus style={{ width: '0.875rem', height: '0.875rem', marginRight: '0.25rem' }} />
@@ -577,14 +590,15 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                     gap: '0.5rem',
                     width: '100%',
                     padding: '0.875rem',
-                    background: 'var(--surface-2)',
-                    border: '1px dashed var(--border-hover)',
+                    background: 'var(--surface)',
+                    border: '1px dashed var(--primary)',
                     borderRadius: 'var(--radius-sm)',
-                    color: 'var(--primary-light)',
+                    color: 'var(--primary)',
                     fontSize: '0.8125rem',
-                    fontWeight: 600,
+                    fontWeight: 700,
                     cursor: 'pointer',
                     transition: 'all 0.2s ease-in-out',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.02)'
                   }}
                 >
                   <Plus style={{ width: '1rem', height: '1rem' }} />
