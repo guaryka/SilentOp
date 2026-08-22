@@ -97,6 +97,23 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
     if (!editName.trim()) return
     setErrorMsg(null)
     setSuccessMsg(null)
+
+    const accIdToSave = editAccountId.trim() || null
+
+    // Kiểm tra trùng lặp Account Number MT5
+    if (accIdToSave) {
+      const { data: existing } = await supabase
+        .from('trading_accounts')
+        .select('id')
+        .eq('account_id', accIdToSave)
+        .neq('id', id)
+
+      if (existing && existing.length > 0) {
+        setErrorMsg(`Số tài khoản MT5 '${accIdToSave}' này đã được đăng ký trên hệ thống!`)
+        return
+      }
+    }
+
     const keyToSave = editApiKey.trim() || generateApiKey()
     const { error } = await supabase
       .from('trading_accounts')
@@ -104,7 +121,7 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
         name: editName.trim(),
         starting_balance: editBalance,
         platform: editPlatform,
-        account_id: editAccountId.trim() || null,
+        account_id: accIdToSave,
         api_key_encrypted: keyToSave,
       })
       .eq('id', id)
@@ -137,6 +154,22 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
     if (!newName.trim() || !userId) return
     setErrorMsg(null)
     setSuccessMsg(null)
+
+    const accIdToSave = newAccountId.trim() || null
+
+    // Kiểm tra trùng lặp Account Number MT5
+    if (accIdToSave) {
+      const { data: existing } = await supabase
+        .from('trading_accounts')
+        .select('id')
+        .eq('account_id', accIdToSave)
+
+      if (existing && existing.length > 0) {
+        setErrorMsg(`Số tài khoản MT5 '${accIdToSave}' này đã được đăng ký trên hệ thống!`)
+        return
+      }
+    }
+
     const keyToSave = newApiKey.trim() || generateApiKey()
     const { error } = await supabase
       .from('trading_accounts')
@@ -146,7 +179,7 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
         starting_balance: newBalance,
         platform: newPlatform,
         status: 'active',
-        account_id: newAccountId.trim() || null,
+        account_id: accIdToSave,
         api_key_encrypted: keyToSave,
       })
     if (error) {
