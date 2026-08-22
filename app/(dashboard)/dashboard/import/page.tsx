@@ -356,7 +356,6 @@ export default function ImportPage() {
         const tp = rawTp !== null && rawTp !== undefined && String(rawTp).trim() !== '' ? parseFloat(String(rawTp).replace(/[^0-9.-]/g, '')) || null : null
 
         parsedTrades.push({
-          user_id: userId,
           account_id: tradingAccountId,
           ticket,
           symbol: symbol.toUpperCase(),
@@ -382,10 +381,10 @@ export default function ImportPage() {
         return
       }
 
-      // Deduplicate trades by ticket and user_id to prevent database duplicate key errors
+      // Deduplicate trades by ticket and account_id to prevent database duplicate key errors
       const uniqueTradesMap = new Map<string, any>()
       parsedTrades.forEach((trade) => {
-        const key = `${trade.ticket}-${trade.user_id}`
+        const key = `${trade.ticket}-${trade.account_id}`
         uniqueTradesMap.set(key, trade)
       })
       const deduplicatedTrades = Array.from(uniqueTradesMap.values())
@@ -393,7 +392,7 @@ export default function ImportPage() {
       // Insert or Upsert into Supabase
       const { error } = await supabase
         .from('trades')
-        .upsert(deduplicatedTrades, { onConflict: 'ticket,user_id' })
+        .upsert(deduplicatedTrades, { onConflict: 'ticket,account_id' })
 
       if (error) throw error
 

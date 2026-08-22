@@ -33,7 +33,7 @@ export default function ApiTestPage() {
 
   // REST API Explorer Controls
   const [method, setMethod] = useState<'GET' | 'POST' | 'PATCH' | 'DELETE'>('POST')
-  const [tableEndpoint, setTableEndpoint] = useState<string>('trades?on_conflict=ticket,user_id')
+  const [tableEndpoint, setTableEndpoint] = useState<string>('trades?on_conflict=ticket,account_id')
   
   // Single Deal Form State (dùng để sinh JSON payload)
   const [ticket, setTicket] = useState('8849201')
@@ -95,7 +95,7 @@ export default function ApiTestPage() {
 
   const presetPostTradeWin = () => {
     setMethod('POST')
-    setTableEndpoint('trades?on_conflict=ticket,user_id')
+    setTableEndpoint('trades?on_conflict=ticket,account_id')
     setUseRawJson(false)
     setTicket(String(Math.floor(1000000 + Math.random() * 9000000)))
     setSymbol('EURUSD')
@@ -110,7 +110,7 @@ export default function ApiTestPage() {
 
   const presetPostTradeLoss = () => {
     setMethod('POST')
-    setTableEndpoint('trades?on_conflict=ticket,user_id')
+    setTableEndpoint('trades?on_conflict=ticket,account_id')
     setUseRawJson(false)
     setTicket(String(Math.floor(1000000 + Math.random() * 9000000)))
     setSymbol('XAUUSD')
@@ -140,8 +140,7 @@ export default function ApiTestPage() {
     const pipsVal = calculatePips(symbol, direction, openPrice, closePrice)
 
     return {
-      user_id: userId,
-      account_id: selectedAccountId || null,
+      account_id: selectedAccountId,
       ticket: ticket,
       symbol: symbol.toUpperCase(),
       direction: direction,

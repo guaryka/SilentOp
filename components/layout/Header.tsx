@@ -1,8 +1,9 @@
 'use client'
 
 import { usePathname, useRouter } from 'next/navigation'
-import { Bell, LogOut, ChevronDown } from 'lucide-react'
+import { Bell, LogOut, ChevronDown, Sun, Moon } from 'lucide-react'
 import { useState, useRef, useEffect } from 'react'
+import { useTheme } from 'next-themes'
 import { createClient } from '@/lib/supabase/client'
 import type { User as SupabaseUser } from '@supabase/supabase-js'
 import { useTranslation } from '@/lib/i18n/LanguageContext'
@@ -11,6 +12,8 @@ export function Header({ user }: { user: SupabaseUser }) {
   const pathname = usePathname()
   const router = useRouter()
   const { locale, setLocale, t } = useTranslation()
+  const { theme, setTheme } = useTheme()
+  const [mounted, setMounted] = useState(false)
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
@@ -18,6 +21,7 @@ export function Header({ user }: { user: SupabaseUser }) {
   const supabase = createClient()
 
   useEffect(() => {
+    setMounted(true)
     function handleClickOutside(e: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setDropdownOpen(false)
@@ -62,12 +66,6 @@ export function Header({ user }: { user: SupabaseUser }) {
     pageDescription = t('trades.header.desc')
   } else if (routeKey === 'import') {
     pageDescription = t('import.header.desc')
-  } else if (routeKey === 'analytics') {
-    pageDescription = t('common.development.analyticsDesc')
-  } else if (routeKey === 'journal') {
-    pageDescription = t('common.development.journalDesc')
-  } else if (routeKey === 'settings') {
-    pageDescription = t('common.development.settingsDesc')
   }
 
   return (
@@ -87,6 +85,21 @@ export function Header({ user }: { user: SupabaseUser }) {
         >
           {locale === 'en' ? 'EN' : 'VI'}
         </button>
+
+        {/* Theme Toggle Button (Cạnh Nút Chuông Thông Báo) */}
+        {mounted && (
+          <button
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            className="bell-btn"
+            title={theme === 'dark' ? t('common.themes.switchToLight') : t('common.themes.switchToDark')}
+          >
+            {theme === 'dark' ? (
+              <Sun style={{ width: '1.25rem', height: '1.25rem', color: 'var(--warning)' }} />
+            ) : (
+              <Moon style={{ width: '1.25rem', height: '1.25rem', color: 'var(--primary-light)' }} />
+            )}
+          </button>
+        )}
 
         {/* Notification bell */}
         <div className="user-menu-wrapper" ref={notificationsRef}>

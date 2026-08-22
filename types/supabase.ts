@@ -72,8 +72,7 @@ export type Database = {
       trades: {
         Row: {
           id: string
-          user_id: string
-          account_id: string | null
+          account_id: string
           ticket: string | null
           symbol: string
           direction: 'buy' | 'sell'
@@ -94,8 +93,7 @@ export type Database = {
         }
         Insert: {
           id?: string
-          user_id: string
-          account_id?: string | null
+          account_id: string
           ticket?: string | null
           symbol: string
           direction: 'buy' | 'sell'
@@ -116,8 +114,7 @@ export type Database = {
         }
         Update: {
           id?: string
-          user_id?: string
-          account_id?: string | null
+          account_id?: string
           ticket?: string | null
           symbol?: string
           direction?: 'buy' | 'sell'

@@ -20,22 +20,28 @@ export default function DashboardPage() {
         if (currentUser) {
           setUser(currentUser)
           
-          // Fetch all trades for the user to calculate stats
-          const { data: tradesData } = await supabase
-            .from('trades')
-            .select('*')
-            .eq('user_id', currentUser.id)
-            .order('close_time', { ascending: false })
-
-          // Fetch all trading accounts for filtering on the dashboard
+          // Fetch all trading accounts for the user first
           const { data: accountsData } = await supabase
             .from('trading_accounts')
             .select('*')
             .eq('user_id', currentUser.id)
             .order('created_at', { ascending: true })
 
-          setTrades(tradesData || [])
           setAccounts(accountsData || [])
+
+          if (accountsData && accountsData.length > 0) {
+            const accountIds = accountsData.map(a => a.id)
+            // Fetch all trades for the user's trading accounts
+            const { data: tradesData } = await supabase
+              .from('trades')
+              .select('*')
+              .in('account_id', accountIds)
+              .order('close_time', { ascending: false })
+
+            setTrades(tradesData || [])
+          } else {
+            setTrades([])
+          }
         }
       } catch (error) {
         console.error('Error loading dashboard data:', error)

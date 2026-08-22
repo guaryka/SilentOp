@@ -154,7 +154,6 @@ export async function POST(request: NextRequest) {
       const pips = calculatePips(item.symbol, item.direction, item.openPrice, item.closePrice)
 
       return {
-        user_id: userId,
         account_id: accountId,
         ticket: item.ticket, // PositionId
         symbol: item.symbol,
@@ -173,11 +172,11 @@ export async function POST(request: NextRequest) {
     })
 
     // 6. Thực hiện Batch Upsert vào Supabase
-    // Unique Constraint: UNIQUE(ticket, user_id)
+    // Unique Constraint: UNIQUE(ticket, account_id)
     const { data: upsertData, error: upsertError } = await supabase
       .from('trades')
       .upsert(tradesToUpsert, {
-        onConflict: 'ticket,user_id',
+        onConflict: 'ticket,account_id',
         ignoreDuplicates: false,
       })
       .select('id, ticket, symbol, direction, profit, close_time')

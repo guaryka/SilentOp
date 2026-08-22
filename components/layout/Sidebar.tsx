@@ -26,16 +26,8 @@ const navGroups = [
     items: [
       { href: '/dashboard', icon: LayoutDashboard },
       { href: '/dashboard/calendar', icon: Calendar },
-      { href: '/dashboard/analytics', icon: BarChart3 },
-      { href: '/dashboard/trades', icon: List },
-      { href: '/dashboard/journal', icon: BookOpen },
-      { href: '/dashboard/import', icon: Upload }
-    ]
-  },
-  {
-    title: 'Configuration',
-    items: [
-      { href: '/dashboard/settings', icon: Settings }
+      { href: '/dashboard/import', icon: Upload },
+      { href: '/dashboard/api-test', icon: List }
     ]
   }
 ]
@@ -44,17 +36,6 @@ export function Sidebar() {
   const pathname = usePathname()
   const { t } = useTranslation()
   const [collapsed, setCollapsed] = useState(false)
-  const { theme, setTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
-
-  // Avoid hydration mismatch
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const toggleTheme = () => {
-    setTheme(theme === 'dark' ? 'light' : 'dark')
-  }
 
   return (
     <aside
@@ -125,29 +106,6 @@ export function Sidebar() {
           </div>
         ))}
       </nav>
-
-      {/* Footer (Theme Toggle) */}
-      <div className="sidebar-footer">
-        {mounted && (
-          <button
-            onClick={toggleTheme}
-            className="theme-toggle-btn"
-            title={theme === 'dark' ? t('common.themes.switchToLight') : t('common.themes.switchToDark')}
-          >
-            {theme === 'dark' ? (
-              <>
-                <Sun className="nav-item-icon" style={{ color: 'var(--warning)' }} />
-                {!collapsed && <span className="truncate">{t('common.themes.light')}</span>}
-              </>
-            ) : (
-              <>
-                <Moon className="nav-item-icon" style={{ color: 'var(--primary-light)' }} />
-                {!collapsed && <span className="truncate">{t('common.themes.dark')}</span>}
-              </>
-            )}
-          </button>
-        )}
-      </div>
 
       {/* Floating Collapse Toggle Button on the border */}
       <button

@@ -1,11 +1,12 @@
 export const common = {
   nav: {
     overview: 'Tổng quan',
-    calendar: 'Lịch sử',
+    calendar: 'Lịch',
     analytics: 'Phân tích',
     trades: 'Lịch sử lệnh',
     journal: 'Nhật ký',
     import: 'Nhập CSV',
+    'api-test': 'Kiểm thử API',
     settings: 'Cài đặt',
     main: 'Chính',
     configuration: 'Cấu hình'
