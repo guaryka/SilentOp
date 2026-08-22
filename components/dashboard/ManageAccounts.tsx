@@ -10,7 +10,12 @@ import {
   Pencil,
   Trash2,
   Check,
-  AlertCircle
+  AlertCircle,
+  Key,
+  Eye,
+  EyeOff,
+  Copy,
+  RefreshCw,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { TradingAccount } from '@/types/supabase'
@@ -25,6 +30,16 @@ interface ManageAccountsProps {
   onAccountsChanged: () => void
 }
 
+function generateApiKey() {
+  const bytes = new Uint8Array(16)
+  if (typeof window !== 'undefined' && window.crypto) {
+    window.crypto.getRandomValues(bytes)
+  } else {
+    for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256)
+  }
+  return 'sk_live_' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')
+}
+
 export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: ManageAccountsProps) {
   const { t } = useTranslation()
   const supabase = createClient()
@@ -33,11 +48,19 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
   const [editName, setEditName] = useState('')
   const [editBalance, setEditBalance] = useState(0)
   const [editPlatform, setEditPlatform] = useState<TradingAccount['platform']>('csv')
+  const [editAccountId, setEditAccountId] = useState('')
+  const [editApiKey, setEditApiKey] = useState('')
 
   const [showCreate, setShowCreate] = useState(false)
   const [newName, setNewName] = useState('')
   const [newBalance, setNewBalance] = useState(100000)
-  const [newPlatform, setNewPlatform] = useState<TradingAccount['platform']>('csv')
+  const [newPlatform, setNewPlatform] = useState<TradingAccount['platform']>('mt5')
+  const [newAccountId, setNewAccountId] = useState('')
+  const [newApiKey, setNewApiKey] = useState('')
+
+  const [visibleKeyId, setVisibleKeyId] = useState<string | null>(null)
+  const [copiedKeyId, setCopiedKeyId] = useState<string | null>(null)
+  const [copiedUrl, setCopiedUrl] = useState(false)
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
@@ -60,6 +83,8 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
     setEditName(acc.name)
     setEditBalance(Number(acc.starting_balance))
     setEditPlatform(acc.platform)
+    setEditAccountId(acc.account_id || '')
+    setEditApiKey(acc.api_key_encrypted || generateApiKey())
   }
 
   const cancelEdit = () => {
@@ -72,18 +97,21 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
     if (!editName.trim()) return
     setErrorMsg(null)
     setSuccessMsg(null)
+    const keyToSave = editApiKey.trim() || generateApiKey()
     const { error } = await supabase
       .from('trading_accounts')
       .update({
         name: editName.trim(),
         starting_balance: editBalance,
         platform: editPlatform,
+        account_id: editAccountId.trim() || null,
+        api_key_encrypted: keyToSave,
       })
       .eq('id', id)
     if (error) {
       setErrorMsg(error.message)
     } else {
-      setSuccessMsg(t('common.accounts.updateSuccess'))
+      setSuccessMsg(t('common.accounts.updateSuccess') || 'Account updated successfully')
       setEditId(null)
       onAccountsChanged()
     }
@@ -109,6 +137,7 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
     if (!newName.trim() || !userId) return
     setErrorMsg(null)
     setSuccessMsg(null)
+    const keyToSave = newApiKey.trim() || generateApiKey()
     const { error } = await supabase
       .from('trading_accounts')
       .insert({
@@ -117,6 +146,8 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
         starting_balance: newBalance,
         platform: newPlatform,
         status: 'active',
+        account_id: newAccountId.trim() || null,
+        api_key_encrypted: keyToSave,
       })
     if (error) {
       setErrorMsg(error.message)
@@ -125,6 +156,8 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
       setShowCreate(false)
       setNewName('')
       setNewBalance(100000)
+      setNewAccountId('')
+      setNewApiKey('')
       onAccountsChanged()
     }
   }
@@ -205,6 +238,40 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
             </div>
 
             <div style={{ padding: '1rem 1.25rem', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              {/* Webhook Endpoint Banner */}
+              <div style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.25rem',
+                padding: '0.625rem 0.75rem',
+                background: 'rgba(124, 58, 237, 0.08)',
+                border: '1px solid rgba(124, 58, 237, 0.25)',
+                borderRadius: 'var(--radius-sm)',
+                fontSize: '0.75rem',
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span style={{ fontWeight: 600, color: 'var(--primary-light)' }}>
+                    ⚡ MT5 Webhook Endpoint URL:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const url = `${window.location.origin}/api/v1/deals/closed`
+                      navigator.clipboard.writeText(url)
+                      setCopiedUrl(true)
+                      setTimeout(() => setCopiedUrl(false), 2000)
+                    }}
+                    style={{ background: 'none', border: 'none', color: copiedUrl ? '#10b981' : 'var(--primary-light)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem', fontWeight: 600 }}
+                  >
+                    {copiedUrl ? <Check style={{ width: '0.875rem', height: '0.875rem' }} /> : <Copy style={{ width: '0.875rem', height: '0.875rem' }} />}
+                    {copiedUrl ? 'Copied' : 'Copy URL'}
+                  </button>
+                </div>
+                <code style={{ fontFamily: 'monospace', color: 'var(--text-secondary)', fontSize: '0.7rem', wordBreak: 'break-all' }}>
+                  {typeof window !== 'undefined' ? `${window.location.origin}/api/v1/deals/closed` : '/api/v1/deals/closed'}
+                </code>
+              </div>
+
               {errorMsg && (
                 <div className="feedback-alert feedback-alert-danger">
                   <AlertCircle style={{ width: '1rem', height: '1rem', marginTop: '2px' }} />
@@ -275,6 +342,45 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                           />
                         </div>
                       </div>
+
+                      {/* Account Number & API Key Fields */}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                        <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                          MT5 / Account Number
+                        </label>
+                        <input
+                          className="input-field"
+                          value={editAccountId}
+                          onChange={(e) => setEditAccountId(e.target.value)}
+                          placeholder="e.g. 25867240"
+                        />
+                      </div>
+
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                        <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                          API Key (Webhook Token)
+                        </label>
+                        <div style={{ display: 'flex', gap: '0.5rem' }}>
+                          <input
+                            className="input-field"
+                            value={editApiKey}
+                            onChange={(e) => setEditApiKey(e.target.value)}
+                            placeholder="sk_live_..."
+                            style={{ flex: 1, fontFamily: 'monospace', fontSize: '0.75rem' }}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setEditApiKey(generateApiKey())}
+                            className="btn-secondary"
+                            style={{ height: '2.25rem', padding: '0 0.75rem', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}
+                            title="Regenerate API Key"
+                          >
+                            <RefreshCw style={{ width: '0.875rem', height: '0.875rem' }} />
+                            New Key
+                          </button>
+                        </div>
+                      </div>
+
                       <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '0.25rem' }}>
                         <button onClick={cancelEdit} className="btn-secondary" style={{ height: '2.25rem', fontSize: '0.8125rem', padding: '0 1rem' }}>
                           {t('common.actions.cancel')}
@@ -285,29 +391,79 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                       </div>
                     </div>
                   ) : (
-                    <div style={{ display: 'flex', alignItems: 'center', width: '100%', justifyContent: 'space-between' }}>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <p style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text)', margin: 0 }}>{acc.name}</p>
-                        <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: 0, marginTop: '0.125rem' }}>
-                          {acc.platform.toUpperCase()} &middot; {formatCurrency(Number(acc.starting_balance))}
-                        </p>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', width: '100%' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', width: '100%', justifyContent: 'space-between' }}>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <p style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text)', margin: 0 }}>{acc.name}</p>
+                          <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: 0, marginTop: '0.125rem' }}>
+                            {acc.platform.toUpperCase()} &middot; {formatCurrency(Number(acc.starting_balance))}
+                            {acc.account_id && <span> &middot; MT5: <strong style={{ color: 'var(--primary-light)' }}>{acc.account_id}</strong></span>}
+                          </p>
+                        </div>
+                        <div style={{ display: 'flex', gap: '0.5rem' }}>
+                          <button
+                            onClick={() => startEdit(acc)}
+                            style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '0.25rem' }}
+                            title={t('common.actions.edit')}
+                          >
+                            <Pencil style={{ width: '1rem', height: '1rem' }} />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(acc.id)}
+                            style={{ background: 'none', border: 'none', color: 'var(--danger)', cursor: 'pointer', padding: '0.25rem' }}
+                            title={t('common.actions.delete')}
+                          >
+                            <Trash2 style={{ width: '1rem', height: '1rem' }} />
+                          </button>
+                        </div>
                       </div>
-                      <div style={{ display: 'flex', gap: '0.5rem' }}>
-                        <button
-                          onClick={() => startEdit(acc)}
-                          style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '0.25rem' }}
-                          title={t('common.actions.edit')}
-                        >
-                          <Pencil style={{ width: '1rem', height: '1rem' }} />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(acc.id)}
-                          style={{ background: 'none', border: 'none', color: 'var(--danger)', cursor: 'pointer', padding: '0.25rem' }}
-                          title={t('common.actions.delete')}
-                        >
-                          <Trash2 style={{ width: '1rem', height: '1rem' }} />
-                        </button>
-                      </div>
+
+                      {/* API Key Box */}
+                      {acc.api_key_encrypted && (
+                        <div style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          background: 'var(--surface-3)',
+                          padding: '0.375rem 0.625rem',
+                          borderRadius: 'var(--radius-sm)',
+                          fontSize: '0.75rem',
+                          border: '1px solid var(--border)',
+                          marginTop: '0.25rem'
+                        }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', overflow: 'hidden' }}>
+                            <Key style={{ width: '0.875rem', height: '0.875rem', color: 'var(--primary-light)', flexShrink: 0 }} />
+                            <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>API Key:</span>
+                            <code style={{ fontFamily: 'monospace', color: 'var(--text)', background: 'rgba(0,0,0,0.3)', padding: '0.125rem 0.375rem', borderRadius: '4px' }}>
+                              {visibleKeyId === acc.id
+                                ? acc.api_key_encrypted
+                                : `${acc.api_key_encrypted.slice(0, 7)}••••••••${acc.api_key_encrypted.slice(-4)}`}
+                            </code>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                            <button
+                              type="button"
+                              onClick={() => setVisibleKeyId(visibleKeyId === acc.id ? null : acc.id)}
+                              style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '0.25rem' }}
+                              title={visibleKeyId === acc.id ? 'Hide API Key' : 'Show API Key'}
+                            >
+                              {visibleKeyId === acc.id ? <EyeOff style={{ width: '0.875rem', height: '0.875rem' }} /> : <Eye style={{ width: '0.875rem', height: '0.875rem' }} />}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText(acc.api_key_encrypted || '')
+                                setCopiedKeyId(acc.id)
+                                setTimeout(() => setCopiedKeyId(null), 2000)
+                              }}
+                              style={{ background: 'none', border: 'none', color: copiedKeyId === acc.id ? '#10b981' : 'var(--text-muted)', cursor: 'pointer', padding: '0.25rem' }}
+                              title="Copy API Key"
+                            >
+                              {copiedKeyId === acc.id ? <Check style={{ width: '0.875rem', height: '0.875rem' }} /> : <Copy style={{ width: '0.875rem', height: '0.875rem' }} />}
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -363,6 +519,19 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                       />
                     </div>
                   </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                    <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                      MT5 / Account Number (Optional)
+                    </label>
+                    <input
+                      className="input-field"
+                      placeholder="e.g. 25867240"
+                      value={newAccountId}
+                      onChange={(e) => setNewAccountId(e.target.value)}
+                    />
+                  </div>
+
                   <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '0.25rem' }}>
                     <button onClick={() => { setShowCreate(false); setNewName('') }} className="btn-secondary" style={{ height: '2.25rem', fontSize: '0.8125rem', padding: '0 1rem' }}>
                       {t('common.actions.cancel')}
