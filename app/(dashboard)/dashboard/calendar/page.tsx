@@ -68,41 +68,29 @@ export default function CalendarPage() {
 
   return (
     <div className="scrollable-page" style={{ padding: '0 0.5rem 2rem 0' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-        {/* Top Header Bar & Modern Sliding View Mode Tabs Switcher */}
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          background: 'var(--surface)',
-          padding: '0.75rem 1.25rem',
-          borderRadius: 'var(--radius)',
-          border: '1px solid var(--border)'
-        }}>
-          <div>
-            <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text)', margin: 0, letterSpacing: '-0.02em' }}>
-              {t('calendar.title')}
-            </h2>
-          </div>
-
-          {/* Modern Sliding Pill Tab Switcher */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
+        {/* Floating Rounded Pill View Switcher (No Header Title) */}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center' }}>
           <div style={{
             display: 'flex',
-            background: 'var(--surface-2)',
-            padding: '0.25rem',
-            borderRadius: 'var(--radius-sm)',
+            alignItems: 'center',
+            background: 'var(--surface)',
+            padding: '3px',
+            borderRadius: '9999px',
             border: '1px solid var(--border)',
-            position: 'relative'
+            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)',
+            gap: '2px'
           }}>
+            {/* Calendar View Button */}
             <button
               type="button"
               onClick={() => setActiveTab('calendar')}
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '0.5rem',
-                padding: '0.45rem 1rem',
-                fontSize: '0.8125rem',
+                gap: '0.375rem',
+                padding: '0.4rem 0.875rem',
+                fontSize: '0.78125rem',
                 fontWeight: 700,
                 cursor: 'pointer',
                 border: 'none',
@@ -110,6 +98,7 @@ export default function CalendarPage() {
                 color: activeTab === 'calendar' ? '#ffffff' : 'var(--text-secondary)',
                 position: 'relative',
                 zIndex: 2,
+                borderRadius: '9999px',
                 transition: 'color 0.2s ease-in-out'
               }}
             >
@@ -117,28 +106,30 @@ export default function CalendarPage() {
               {t('calendar.viewModes.calendar')}
               {activeTab === 'calendar' && (
                 <motion.div
-                  layoutId="calendar-tab-pill"
+                  layoutId="view-mode-pill-indicator"
                   style={{
                     position: 'absolute',
                     inset: 0,
                     background: 'linear-gradient(135deg, #0284c7, #38bdf8)',
-                    borderRadius: 'calc(var(--radius-sm) - 2px)',
+                    borderRadius: '9999px',
                     zIndex: -1,
-                    boxShadow: '0 2px 8px rgba(2, 132, 199, 0.3)'
+                    boxShadow: '0 2px 8px rgba(2, 132, 199, 0.35)'
                   }}
+                  transition={{ type: 'spring', stiffness: 500, damping: 35 }}
                 />
               )}
             </button>
 
+            {/* List View Button */}
             <button
               type="button"
               onClick={() => setActiveTab('list')}
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '0.5rem',
-                padding: '0.45rem 1rem',
-                fontSize: '0.8125rem',
+                gap: '0.375rem',
+                padding: '0.4rem 0.875rem',
+                fontSize: '0.78125rem',
                 fontWeight: 700,
                 cursor: 'pointer',
                 border: 'none',
@@ -146,6 +137,7 @@ export default function CalendarPage() {
                 color: activeTab === 'list' ? '#ffffff' : 'var(--text-secondary)',
                 position: 'relative',
                 zIndex: 2,
+                borderRadius: '9999px',
                 transition: 'color 0.2s ease-in-out'
               }}
             >
@@ -153,22 +145,23 @@ export default function CalendarPage() {
               {t('calendar.viewModes.list')}
               {activeTab === 'list' && (
                 <motion.div
-                  layoutId="calendar-tab-pill"
+                  layoutId="view-mode-pill-indicator"
                   style={{
                     position: 'absolute',
                     inset: 0,
                     background: 'linear-gradient(135deg, #0284c7, #38bdf8)',
-                    borderRadius: 'calc(var(--radius-sm) - 2px)',
+                    borderRadius: '9999px',
                     zIndex: -1,
-                    boxShadow: '0 2px 8px rgba(2, 132, 199, 0.3)'
+                    boxShadow: '0 2px 8px rgba(2, 132, 199, 0.35)'
                   }}
+                  transition={{ type: 'spring', stiffness: 500, damping: 35 }}
                 />
               )}
             </button>
           </div>
         </div>
 
-        {/* Tab Content Render */}
+        {/* View Component Render */}
         {activeTab === 'calendar' ? (
           <CalendarView trades={trades} accounts={accounts} />
         ) : (

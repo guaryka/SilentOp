@@ -1,4 +1,9 @@
 export const calendar = {
+  title: 'Trading Calendar',
+  viewModes: {
+    calendar: 'Calendar View',
+    list: 'List View'
+  },
   header: {
     title: 'Trading Calendar',
     desc: 'Detailed breakdown of daily performance, volumes, and metrics.'

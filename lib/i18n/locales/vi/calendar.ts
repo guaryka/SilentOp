@@ -1,4 +1,9 @@
 export const calendar = {
+  title: 'Lịch Giao Dịch',
+  viewModes: {
+    calendar: 'Dạng Lịch',
+    list: 'Dạng Danh Sách'
+  },
   header: {
     title: 'Lịch Giao Dịch',
     desc: 'Báo cáo chi tiết về hiệu suất hàng ngày, khối lượng và các chỉ số.'
