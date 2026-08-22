@@ -10,7 +10,9 @@ import {
   FileCode,
   Layers,
   Sparkles,
-  ArrowRight
+  ArrowRight,
+  Database,
+  Globe
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { TradingAccount } from '@/types/supabase'
@@ -18,11 +20,15 @@ import { Select } from '@/components/ui/select'
 
 export default function ApiTestPage() {
   const supabase = createClient()
+  const [userId, setUserId] = useState<string | null>(null)
   const [accounts, setAccounts] = useState<TradingAccount[]>([])
   const [selectedAccountId, setSelectedAccountId] = useState<string>('')
   
   const [apiKey, setApiKey] = useState('')
   const [accountNumber, setAccountNumber] = useState('')
+
+  // Test Execution Engine: 'supabase_client' (Trực tiếp qua Supabase SDK - Hoạt động cả trên GitHub Pages) | 'next_api' (Webhook Route)
+  const [testEngine, setTestEngine] = useState<'supabase_client' | 'next_api'>('supabase_client')
 
   // Form State
   const [isBatchMode, setIsBatchMode] = useState(false)
@@ -53,6 +59,7 @@ export default function ApiTestPage() {
     async function loadAccounts() {
       const { data: { user } } = await supabase.auth.getUser()
       if (user) {
+        setUserId(user.id)
         const { data } = await supabase
           .from('trading_accounts')
           .select('*')
@@ -78,7 +85,7 @@ export default function ApiTestPage() {
     }
   }
 
-  // Load Preset
+  // Load Presets
   const applyPresetWin = () => {
     setIsBatchMode(false)
     setTicket(String(Math.floor(1000000 + Math.random() * 9000000)))
@@ -142,6 +149,16 @@ export default function ApiTestPage() {
     setRawBatchJson(JSON.stringify(batchData, null, 2))
   }
 
+  // Calculate pips
+  const calculatePips = (sym: string, dir: 'buy' | 'sell', op: number, cp: number): number => {
+    if (op === 0 || cp === 0) return 0
+    const diff = cp - op
+    const mult = dir === 'buy' ? 1 : -1
+    if (sym.includes('JPY')) return Number((diff * 100 * mult).toFixed(1))
+    if (sym.includes('XAU') || sym.includes('GOLD')) return Number((diff * 10 * mult).toFixed(1))
+    return Number((diff * 10000 * mult).toFixed(1))
+  }
+
   // Get current payload
   const getPayload = () => {
     if (isBatchMode) {
@@ -168,7 +185,8 @@ export default function ApiTestPage() {
     }
   }
 
-  const handleSendTest = async () => {
+  // Handle Execute Test
+  const handleExecuteTest = async () => {
     setSending(true)
     setErrorMsg(null)
     setResponseBody(null)
@@ -182,20 +200,84 @@ export default function ApiTestPage() {
         return
       }
 
-      const res = await fetch('/api/v1/deals/closed', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-API-Key': apiKey.trim(),
-        },
-        body: JSON.stringify(payload),
-      })
+      // Method 1: DIRECT SUPABASE SDK CLIENT (Works everywhere including GitHub Pages!)
+      if (testEngine === 'supabase_client') {
+        if (!userId) {
+          setErrorMsg('Vui lòng đăng nhập để gửi lệnh trực tiếp vào Supabase Database.')
+          setSending(false)
+          return
+        }
 
-      setResponseStatus(res.status)
-      const data = await res.json()
-      setResponseBody(data)
+        const rawItems = Array.isArray(payload) ? payload : [payload]
+        const tradesToUpsert = rawItems.map((item: any, i: number) => {
+          const opTime = new Date(item.OpenTime ?? item.openTime ?? Date.now())
+          const clTime = new Date(item.CloseTime ?? item.closeTime ?? Date.now())
+          const durationMins = Math.max(0, Math.round((clTime.getTime() - opTime.getTime()) / (1000 * 60)))
+          const p = Number(item.Profit ?? item.profit ?? 0)
+          const c = Number(item.Commission ?? item.commission ?? 0)
+          const s = Number(item.Swap ?? item.swap ?? 0)
+          const opPrice = Number(item.OpenPrice ?? item.openPrice ?? 0)
+          const clPrice = Number(item.ClosePrice ?? item.closePrice ?? 0)
+          const dir = String(item.Direction ?? item.direction ?? 'buy').toLowerCase() as 'buy' | 'sell'
+          const sym = String(item.Symbol ?? item.symbol ?? 'EURUSD').toUpperCase()
+
+          return {
+            user_id: userId,
+            account_id: selectedAccountId || null,
+            ticket: String(item.Ticket ?? item.ticket ?? `test-${i}-${Date.now()}`),
+            symbol: sym,
+            direction: dir,
+            open_price: opPrice,
+            close_price: clPrice,
+            lots: Number(item.Lots ?? item.lots ?? 0.01),
+            profit: p,
+            commission: c,
+            swap: s,
+            open_time: opTime.toISOString(),
+            close_time: clTime.toISOString(),
+            pips: calculatePips(sym, dir, opPrice, clPrice),
+            duration_minutes: durationMins,
+          }
+        })
+
+        // Execute Upsert directly using Supabase Client SDK
+        const { data, error } = await supabase
+          .from('trades')
+          .upsert(tradesToUpsert, { onConflict: 'ticket,user_id' })
+          .select('id, ticket, symbol, direction, profit, close_time')
+
+        if (error) {
+          setResponseStatus(400)
+          setErrorMsg(`Supabase Error: ${error.message}`)
+          setResponseBody({ success: false, error: error.message })
+        } else {
+          setResponseStatus(200)
+          setResponseBody({
+            success: true,
+            engine: 'Supabase Direct Client SDK (GitHub Pages Compatible)',
+            message: `Lưu thành công ${tradesToUpsert.length} lệnh trực tiếp vào CSDL Supabase!`,
+            processed: tradesToUpsert.length,
+            insertedData: data,
+          })
+        }
+      } 
+      // Method 2: NEXT.JS ROUTE HANDLER (POST /api/v1/deals/closed)
+      else {
+        const res = await fetch('/api/v1/deals/closed', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-API-Key': apiKey.trim(),
+          },
+          body: JSON.stringify(payload),
+        })
+
+        setResponseStatus(res.status)
+        const data = await res.json()
+        setResponseBody(data)
+      }
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Request failed')
+      setErrorMsg(err?.message || 'Lỗi gửi dữ liệu')
     } finally {
       setSending(false)
     }
@@ -209,10 +291,10 @@ export default function ApiTestPage() {
           <div>
             <h2 className="dashboard-welcome-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <FileCode style={{ color: 'var(--primary-light)' }} />
-              Kiểm Thử API Sync Lệnh Closed Deals
+              Kiểm Thử Thêm Lệnh Giao Dịch (API Test)
             </h2>
             <p className="dashboard-welcome-desc">
-              Trang kiểm thử gửi thử nghiệm Webhook POST tới <code>/api/v1/deals/closed</code> để kiểm tra đồng bộ dữ liệu MT5.
+              Trang kiểm thử ghi trực tiếp dữ liệu Lệnh vào CSDL Supabase (tương tự như Import Excel/CSV) hoặc gửi qua Webhook Route Handler.
             </p>
           </div>
 
@@ -237,8 +319,65 @@ export default function ApiTestPage() {
           {/* Left Form: Parameters */}
           <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             <h3 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text)', borderBottom: '1px solid var(--border)', paddingBottom: '0.75rem' }}>
-              ⚙️ 1. Cấu Hình Request
+              ⚙️ 1. Cấu Hình Lệnh Test
             </h3>
+
+            {/* Test Engine Switcher (Supabase SDK vs Next.js API Route) */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
+              <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--primary-light)' }}>
+                Phương Thức Thực Thư (Test Engine)
+              </label>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                <button
+                  type="button"
+                  onClick={() => setTestEngine('supabase_client')}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.375rem',
+                    padding: '0.625rem',
+                    borderRadius: 'var(--radius-sm)',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    background: testEngine === 'supabase_client' ? 'rgba(16, 185, 129, 0.15)' : 'var(--surface-2)',
+                    border: `1px solid ${testEngine === 'supabase_client' ? '#10b981' : 'var(--border)'}`,
+                    color: testEngine === 'supabase_client' ? '#10b981' : 'var(--text-muted)'
+                  }}
+                >
+                  <Database style={{ width: '0.875rem', height: '0.875rem' }} />
+                  Supabase Client SDK (Mọi Hosting)
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setTestEngine('next_api')}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.375rem',
+                    padding: '0.625rem',
+                    borderRadius: 'var(--radius-sm)',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    background: testEngine === 'next_api' ? 'rgba(124, 58, 237, 0.15)' : 'var(--surface-2)',
+                    border: `1px solid ${testEngine === 'next_api' ? '#7c3aed' : 'var(--border)'}`,
+                    color: testEngine === 'next_api' ? 'var(--primary-light)' : 'var(--text-muted)'
+                  }}
+                >
+                  <Globe style={{ width: '0.875rem', height: '0.875rem' }} />
+                  Next.js Webhook Route Handler
+                </button>
+              </div>
+              <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', margin: 0, marginTop: '0.25rem' }}>
+                {testEngine === 'supabase_client'
+                  ? '⚡ Chế độ Supabase Client: Lưu lệnh trực tiếp vào DB giống hệt tính năng Import CSV/Excel (hoạt động 100% trên GitHub Pages & Web).'
+                  : '🌐 Chế độ Webhook Route Handler: POST tới /api/v1/deals/closed (dùng cho MT5 Bot EA hoặc Vercel Deployment).'}
+              </p>
+            </div>
 
             {/* Account Selector */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
@@ -256,33 +395,35 @@ export default function ApiTestPage() {
             </div>
 
             {/* API Key & Account Number */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                  X-API-Key Header
-                </label>
-                <input
-                  className="input-field"
-                  value={apiKey}
-                  onChange={(e) => setApiKey(e.target.value)}
-                  placeholder="sk_live_..."
-                  style={{ fontFamily: 'monospace', fontSize: '0.75rem' }}
-                />
-              </div>
+            {testEngine === 'next_api' && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                    X-API-Key Header
+                  </label>
+                  <input
+                    className="input-field"
+                    value={apiKey}
+                    onChange={(e) => setApiKey(e.target.value)}
+                    placeholder="sk_live_..."
+                    style={{ fontFamily: 'monospace', fontSize: '0.75rem' }}
+                  />
+                </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                  AccountNumber (MT5)
-                </label>
-                <input
-                  className="input-field"
-                  value={accountNumber}
-                  onChange={(e) => setAccountNumber(e.target.value)}
-                  placeholder="25867240"
-                  style={{ fontFamily: 'monospace', fontSize: '0.75rem' }}
-                />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                    AccountNumber (MT5)
+                  </label>
+                  <input
+                    className="input-field"
+                    value={accountNumber}
+                    onChange={(e) => setAccountNumber(e.target.value)}
+                    placeholder="25867240"
+                    style={{ fontFamily: 'monospace', fontSize: '0.75rem' }}
+                  />
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Mode Selector */}
             <div style={{ display: 'flex', gap: '1rem', background: 'var(--surface-2)', padding: '0.5rem', borderRadius: 'var(--radius-sm)' }}>
@@ -390,14 +531,14 @@ export default function ApiTestPage() {
 
             {/* Submit Button */}
             <button
-              onClick={handleSendTest}
-              disabled={sending || !apiKey}
+              onClick={handleExecuteTest}
+              disabled={sending}
               className="btn-import-submit"
               style={{
                 marginTop: '0.5rem',
                 height: '2.75rem',
-                background: apiKey ? 'linear-gradient(135deg, #7c3aed, #a855f7)' : 'var(--surface-3)',
-                boxShadow: apiKey ? '0 4px 16px rgba(124, 58, 237, 0.3)' : 'none',
+                background: testEngine === 'supabase_client' ? 'linear-gradient(135deg, #10b981, #059669)' : 'linear-gradient(135deg, #7c3aed, #a855f7)',
+                boxShadow: testEngine === 'supabase_client' ? '0 4px 16px rgba(16, 185, 129, 0.3)' : '0 4px 16px rgba(124, 58, 237, 0.3)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -408,12 +549,12 @@ export default function ApiTestPage() {
               {sending ? (
                 <>
                   <RefreshCw style={{ width: '1rem', height: '1rem', animation: 'spin-slow 1s linear infinite' }} />
-                  Đang gửi API...
+                  Đang xử lý dữ liệu...
                 </>
               ) : (
                 <>
                   <Send style={{ width: '1rem', height: '1rem' }} />
-                  Gửi Webhook Test (POST /api/v1/deals/closed)
+                  {testEngine === 'supabase_client' ? 'Thêm Lệnh Trực Tiếp Vào Supabase (Run Client Test)' : 'Gửi Webhook Test (POST /api/v1/deals/closed)'}
                 </>
               )}
             </button>
@@ -425,9 +566,11 @@ export default function ApiTestPage() {
             <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <h4 style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--primary-light)', margin: 0 }}>
-                  📄 Live Payload Preview (gửi tới Server)
+                  📄 Live Payload Preview (Dữ liệu Lệnh)
                 </h4>
-                <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>POST /api/v1/deals/closed</span>
+                <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                  {testEngine === 'supabase_client' ? 'Supabase JS SDK (.upsert)' : 'POST /api/v1/deals/closed'}
+                </span>
               </div>
               <pre style={{
                 background: 'rgba(0,0,0,0.4)',
@@ -447,7 +590,7 @@ export default function ApiTestPage() {
             <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', flex: 1 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border)', paddingBottom: '0.5rem' }}>
                 <h4 style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text)', margin: 0 }}>
-                  📡 Phản Hồi Từ API Server (Response Output)
+                  📡 Phản Hồi Từ Database / Server (Output)
                 </h4>
                 {responseStatus && (
                   <span style={{
@@ -459,7 +602,7 @@ export default function ApiTestPage() {
                     color: responseStatus === 200 || responseStatus === 201 ? '#10b981' : '#ef4444',
                     border: `1px solid ${responseStatus === 200 || responseStatus === 201 ? '#10b981' : '#ef4444'}`
                   }}>
-                    HTTP {responseStatus}
+                    STATUS {responseStatus}
                   </span>
                 )}
               </div>
@@ -476,7 +619,7 @@ export default function ApiTestPage() {
                   {responseBody.success && (
                     <div className="feedback-alert feedback-alert-success">
                       <CheckCircle2 style={{ width: '1rem', height: '1rem', flexShrink: 0 }} />
-                      <p>{responseBody.message || 'Thao tác thành công!'}</p>
+                      <p>{responseBody.message || 'Lưu dữ liệu thành công!'}</p>
                     </div>
                   )}
 
@@ -498,7 +641,7 @@ export default function ApiTestPage() {
                 !errorMsg && (
                   <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)', fontSize: '0.8125rem' }}>
                     <ArrowRight style={{ width: '1.5rem', height: '1.5rem', margin: '0 auto 0.5rem auto', opacity: 0.5 }} />
-                    Bấm <strong>"Gửi Webhook Test"</strong> để xem phản hồi trực tiếp từ API.
+                    Bấm <strong>"Thêm Lệnh Trực Tiếp Vào Supabase"</strong> để thêm lệnh test và xem phản hồi.
                   </div>
                 )
               )}
