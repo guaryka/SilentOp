@@ -389,7 +389,7 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
 
               {/* Accounts List */}
               {accounts.map((acc) => {
-                const currentAccountId = acc.account_id || acc.id
+                const currentAccountId = acc.id
 
                 return (
                   <div
