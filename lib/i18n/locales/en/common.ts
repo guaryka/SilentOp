@@ -35,8 +35,8 @@ export const common = {
     createFirst: 'Create one to get started.',
     createSuccess: 'Account "{name}" created successfully',
     updateSuccess: 'Account updated successfully',
-    deleteSuccess: 'Account deleted successfully',
-    deleteConfirm: 'Delete this trading account? Trades linked to it will remain.'
+    deleteSuccess: 'Account and all associated trades deleted successfully',
+    deleteConfirm: 'Are you sure you want to delete this trading account? ALL ASSOCIATED TRADES will also be permanently deleted!'
   },
   platforms: {
     csv: 'CSV (Custom Template)',

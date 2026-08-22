@@ -36,8 +36,8 @@ export const common = {
     createFirst: 'Tạo một tài khoản để bắt đầu.',
     createSuccess: 'Đã tạo tài khoản "{name}" thành công',
     updateSuccess: 'Đã cập nhật tài khoản thành công',
-    deleteSuccess: 'Đã xóa tài khoản thành công',
-    deleteConfirm: 'Xóa tài khoản giao dịch này? Các lệnh liên kết với tài khoản này vẫn sẽ được giữ lại.'
+    deleteSuccess: 'Đã xóa ví giao dịch và toàn bộ lịch sử lệnh đi kèm thành công!',
+    deleteConfirm: 'Bạn có chắc chắn muốn xóa ví giao dịch này không? TOÀN BỘ LỊCH SỬ LỆNH đi kèm với ví này cũng sẽ bị xóa vĩnh viễn!'
   },
   platforms: {
     csv: 'CSV (Mẫu tùy chỉnh)',

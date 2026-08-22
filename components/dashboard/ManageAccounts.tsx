@@ -15,7 +15,7 @@ import {
   Eye,
   EyeOff,
   Copy,
-  RefreshCw,
+  Hash
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { TradingAccount } from '@/types/supabase'
@@ -44,23 +44,21 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
   const { t } = useTranslation()
   const supabase = createClient()
   const [userId, setUserId] = useState<string | null>(null)
+  
+  // Edit State
   const [editId, setEditId] = useState<string | null>(null)
   const [editName, setEditName] = useState('')
   const [editBalance, setEditBalance] = useState(0)
-  const [editPlatform, setEditPlatform] = useState<TradingAccount['platform']>('csv')
-  const [editAccountId, setEditAccountId] = useState('')
-  const [editApiKey, setEditApiKey] = useState('')
 
+  // Create State
   const [showCreate, setShowCreate] = useState(false)
   const [newName, setNewName] = useState('')
   const [newBalance, setNewBalance] = useState(100000)
-  const [newPlatform, setNewPlatform] = useState<TradingAccount['platform']>('mt5')
-  const [newAccountId, setNewAccountId] = useState('')
-  const [newApiKey, setNewApiKey] = useState('')
 
+  // UI Interactive States
   const [visibleKeyId, setVisibleKeyId] = useState<string | null>(null)
   const [copiedKeyId, setCopiedKeyId] = useState<string | null>(null)
-  const [copiedUrl, setCopiedUrl] = useState(false)
+  const [copiedAccountId, setCopiedAccountId] = useState<string | null>(null)
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
@@ -82,9 +80,6 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
     setEditId(acc.id)
     setEditName(acc.name)
     setEditBalance(Number(acc.starting_balance))
-    setEditPlatform(acc.platform)
-    setEditAccountId(acc.account_id || '')
-    setEditApiKey(acc.api_key_encrypted || generateApiKey())
   }
 
   const cancelEdit = () => {
@@ -94,41 +89,26 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
   }
 
   const handleUpdate = async (id: string) => {
-    if (!editName.trim()) return
+    if (!editName.trim()) {
+      setErrorMsg('Vui lòng nhập Tên tài khoản!')
+      return
+    }
+
     setErrorMsg(null)
     setSuccessMsg(null)
 
-    const accIdToSave = editAccountId.trim() || null
-
-    // Kiểm tra trùng lặp Account Number MT5
-    if (accIdToSave) {
-      const { data: existing } = await supabase
-        .from('trading_accounts')
-        .select('id')
-        .eq('account_id', accIdToSave)
-        .neq('id', id)
-
-      if (existing && existing.length > 0) {
-        setErrorMsg(`Số tài khoản MT5 '${accIdToSave}' này đã được đăng ký trên hệ thống!`)
-        return
-      }
-    }
-
-    const keyToSave = editApiKey.trim() || generateApiKey()
     const { error } = await supabase
       .from('trading_accounts')
       .update({
         name: editName.trim(),
         starting_balance: editBalance,
-        platform: editPlatform,
-        account_id: accIdToSave,
-        api_key_encrypted: keyToSave,
       })
       .eq('id', id)
+
     if (error) {
       setErrorMsg(error.message)
     } else {
-      setSuccessMsg(t('common.accounts.updateSuccess') || 'Account updated successfully')
+      setSuccessMsg(t('common.accounts.updateSuccess') || 'Đã cập nhật tài khoản thành công')
       setEditId(null)
       onAccountsChanged()
     }
@@ -138,10 +118,15 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
     if (!confirm(t('common.accounts.deleteConfirm'))) return
     setErrorMsg(null)
     setSuccessMsg(null)
+
+    // Delete associated trades first to prevent foreign key / NOT NULL errors
+    await supabase.from('trades').delete().eq('account_id', id)
+
     const { error } = await supabase
       .from('trading_accounts')
       .delete()
       .eq('id', id)
+
     if (error) {
       setErrorMsg(error.message)
     } else {
@@ -151,57 +136,45 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
   }
 
   const handleCreate = async () => {
-    if (!newName.trim() || !userId) return
+    if (!newName.trim() || !userId) {
+      setErrorMsg('Vui lòng nhập Tên tài khoản!')
+      return
+    }
+
     setErrorMsg(null)
     setSuccessMsg(null)
 
-    const accIdToSave = newAccountId.trim() || null
+    // Generate random UUID for account_id and API Key
+    const generatedAccountId = typeof window !== 'undefined' && window.crypto && window.crypto.randomUUID 
+      ? window.crypto.randomUUID() 
+      : `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`
+    
+    const keyToSave = generateApiKey()
 
-    // Kiểm tra trùng lặp Account Number MT5
-    if (accIdToSave) {
-      const { data: existing } = await supabase
-        .from('trading_accounts')
-        .select('id')
-        .eq('account_id', accIdToSave)
-
-      if (existing && existing.length > 0) {
-        setErrorMsg(`Số tài khoản MT5 '${accIdToSave}' này đã được đăng ký trên hệ thống!`)
-        return
-      }
-    }
-
-    const keyToSave = newApiKey.trim() || generateApiKey()
-    const { error } = await supabase
+    const { data: newAccount, error } = await supabase
       .from('trading_accounts')
       .insert({
         user_id: userId,
         name: newName.trim(),
         starting_balance: newBalance,
-        platform: newPlatform,
+        platform: 'the5er_mt5',
         status: 'active',
-        account_id: accIdToSave,
+        account_id: generatedAccountId,
         api_key_encrypted: keyToSave,
       })
+      .select('*')
+      .single()
+
     if (error) {
       setErrorMsg(error.message)
     } else {
-      setSuccessMsg(t('common.accounts.createSuccess', { name: newName.trim() }))
+      setSuccessMsg(`Đã tạo thành công tài khoản "${newName.trim()}"!`)
       setShowCreate(false)
       setNewName('')
       setNewBalance(100000)
-      setNewAccountId('')
-      setNewApiKey('')
       onAccountsChanged()
     }
   }
-
-  const platforms: { value: TradingAccount['platform']; label: string }[] = [
-    { value: 'csv', label: t('common.platforms.csv') },
-    { value: 'mt5', label: t('common.platforms.mt5') },
-    { value: 'topstep', label: t('common.platforms.topstep') },
-    { value: 'the5er_mt5', label: t('common.platforms.the5er_mt5') },
-    { value: 'other', label: t('common.platforms.other') },
-  ]
 
   if (!mounted) return null
 
@@ -240,8 +213,8 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
             className="card"
             style={{
               width: '100%',
-              maxWidth: '32rem',
-              maxHeight: '80vh',
+              maxWidth: '34rem',
+              maxHeight: '85vh',
               overflow: 'hidden',
               display: 'flex',
               flexDirection: 'column',
@@ -250,6 +223,7 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
               border: '1px solid var(--border-hover)',
             }}
           >
+            {/* Header */}
             <div
               style={{
                 display: 'flex',
@@ -270,76 +244,37 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
               </button>
             </div>
 
+            {/* Content List */}
             <div style={{ padding: '1rem 1.25rem', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              {/* Webhook Endpoint Banner */}
-              <div style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.25rem',
-                padding: '0.625rem 0.75rem',
-                background: 'rgba(124, 58, 237, 0.08)',
-                border: '1px solid rgba(124, 58, 237, 0.25)',
-                borderRadius: 'var(--radius-sm)',
-                fontSize: '0.75rem',
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span style={{ fontWeight: 600, color: 'var(--primary-light)' }}>
-                    ⚡ MT5 Webhook Endpoint URL:
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const url = `${window.location.origin}/api/v1/deals/closed`
-                      navigator.clipboard.writeText(url)
-                      setCopiedUrl(true)
-                      setTimeout(() => setCopiedUrl(false), 2000)
-                    }}
-                    style={{ background: 'none', border: 'none', color: copiedUrl ? '#10b981' : 'var(--primary-light)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem', fontWeight: 600 }}
-                  >
-                    {copiedUrl ? <Check style={{ width: '0.875rem', height: '0.875rem' }} /> : <Copy style={{ width: '0.875rem', height: '0.875rem' }} />}
-                    {copiedUrl ? 'Copied' : 'Copy URL'}
-                  </button>
-                </div>
-                <code style={{ fontFamily: 'monospace', color: 'var(--text-secondary)', fontSize: '0.7rem', wordBreak: 'break-all' }}>
-                  {typeof window !== 'undefined' ? `${window.location.origin}/api/v1/deals/closed` : '/api/v1/deals/closed'}
-                </code>
-              </div>
-
               {errorMsg && (
                 <div className="feedback-alert feedback-alert-danger">
-                  <AlertCircle style={{ width: '1rem', height: '1rem', marginTop: '2px' }} />
+                  <AlertCircle style={{ width: '1rem', height: '1rem', marginTop: '2px', flexShrink: 0 }} />
                   <p>{errorMsg}</p>
                 </div>
               )}
               {successMsg && (
                 <div className="feedback-alert feedback-alert-success">
-                  <Check style={{ width: '1rem', height: '1rem', marginTop: '2px' }} />
+                  <Check style={{ width: '1rem', height: '1rem', marginTop: '2px', flexShrink: 0 }} />
                   <p>{successMsg}</p>
                 </div>
               )}
 
-              {accounts.length === 0 && !showCreate && (
-                <div style={{ textAlign: 'center', padding: '1.5rem', color: 'var(--text-muted)' }}>
-                  <p className="text-sm">{t('common.accounts.noAccounts')}</p>
-                  <p className="text-xs" style={{ marginTop: '0.25rem' }}>{t('common.accounts.createFirst')}</p>
-                </div>
-              )}
-
+              {/* Accounts List */}
               {accounts.map((acc) => (
                 <div
                   key={acc.id}
                   style={{
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: '0.75rem',
-                    padding: '1rem',
+                    gap: '0.5rem',
+                    padding: '0.875rem 1rem',
                     background: 'var(--surface-2)',
                     borderRadius: 'var(--radius-sm)',
-                    border: '1px solid var(--border)',
+                    border: editId === acc.id ? '1px solid var(--primary)' : '1px solid var(--border)',
                   }}
                 >
                   {editId === acc.id ? (
-                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                         <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
                           {t('common.accounts.name')}
@@ -348,70 +283,18 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                           className="input-field"
                           value={editName}
                           onChange={(e) => setEditName(e.target.value)}
-                          placeholder={t('common.accounts.name')}
                         />
                       </div>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                          <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                            {t('common.accounts.balance')}
-                          </label>
-                          <input
-                            className="input-field"
-                            type="number"
-                            value={editBalance}
-                            onChange={(e) => setEditBalance(parseFloat(e.target.value) || 0)}
-                            placeholder={t('common.accounts.balance')}
-                          />
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                          <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                            {t('common.accounts.platform')}
-                          </label>
-                          <Select
-                            value={editPlatform}
-                            onChange={(val) => setEditPlatform(val as TradingAccount['platform'])}
-                            options={platforms}
-                          />
-                        </div>
-                      </div>
-
-                      {/* Account Number & API Key Fields */}
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                         <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                          MT5 / Account Number
+                          {t('common.accounts.balance')}
                         </label>
                         <input
                           className="input-field"
-                          value={editAccountId}
-                          onChange={(e) => setEditAccountId(e.target.value)}
-                          placeholder="e.g. 25867240"
+                          type="number"
+                          value={editBalance}
+                          onChange={(e) => setEditBalance(parseFloat(e.target.value) || 0)}
                         />
-                      </div>
-
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                        <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                          API Key (Webhook Token)
-                        </label>
-                        <div style={{ display: 'flex', gap: '0.5rem' }}>
-                          <input
-                            className="input-field"
-                            value={editApiKey}
-                            onChange={(e) => setEditApiKey(e.target.value)}
-                            placeholder="sk_live_..."
-                            style={{ flex: 1, fontFamily: 'monospace', fontSize: '0.75rem' }}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setEditApiKey(generateApiKey())}
-                            className="btn-secondary"
-                            style={{ height: '2.25rem', padding: '0 0.75rem', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}
-                            title="Regenerate API Key"
-                          >
-                            <RefreshCw style={{ width: '0.875rem', height: '0.875rem' }} />
-                            New Key
-                          </button>
-                        </div>
                       </div>
 
                       <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '0.25rem' }}>
@@ -427,10 +310,9 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', width: '100%' }}>
                       <div style={{ display: 'flex', alignItems: 'center', width: '100%', justifyContent: 'space-between' }}>
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <p style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text)', margin: 0 }}>{acc.name}</p>
+                          <p style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--text)', margin: 0 }}>{acc.name}</p>
                           <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: 0, marginTop: '0.125rem' }}>
-                            {acc.platform.toUpperCase()} &middot; {formatCurrency(Number(acc.starting_balance))}
-                            {acc.account_id && <span> &middot; MT5: <strong style={{ color: 'var(--primary-light)' }}>{acc.account_id}</strong></span>}
+                            The5ers MT5 &middot; Số dư ban đầu: <strong>{formatCurrency(Number(acc.starting_balance))}</strong>
                           </p>
                         </div>
                         <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -451,6 +333,39 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                         </div>
                       </div>
 
+                      {/* Display Account UID Box (For Copying) */}
+                      <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        background: 'var(--surface-3)',
+                        padding: '0.375rem 0.625rem',
+                        borderRadius: 'var(--radius-sm)',
+                        fontSize: '0.75rem',
+                        border: '1px solid var(--border)',
+                      }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', overflow: 'hidden' }}>
+                          <Hash style={{ width: '0.875rem', height: '0.875rem', color: '#10b981', flexShrink: 0 }} />
+                          <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>Account ID (UID):</span>
+                          <code style={{ fontFamily: 'monospace', color: '#10b981', background: 'rgba(0,0,0,0.3)', padding: '0.125rem 0.375rem', borderRadius: '4px' }}>
+                            {acc.account_id || acc.id}
+                          </code>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(acc.account_id || acc.id)
+                            setCopiedAccountId(acc.id)
+                            setTimeout(() => setCopiedAccountId(null), 2000)
+                          }}
+                          style={{ background: 'none', border: 'none', color: copiedAccountId === acc.id ? '#10b981' : 'var(--primary-light)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem', fontWeight: 600 }}
+                          title="Copy Account ID để dán vào Bot MT5 hoặc Import CSV"
+                        >
+                          {copiedAccountId === acc.id ? <Check style={{ width: '0.875rem', height: '0.875rem' }} /> : <Copy style={{ width: '0.875rem', height: '0.875rem' }} />}
+                          {copiedAccountId === acc.id ? 'Copied' : 'Copy ID'}
+                        </button>
+                      </div>
+
                       {/* API Key Box */}
                       {acc.api_key_encrypted && (
                         <div style={{
@@ -462,7 +377,6 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                           borderRadius: 'var(--radius-sm)',
                           fontSize: '0.75rem',
                           border: '1px solid var(--border)',
-                          marginTop: '0.25rem'
                         }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', overflow: 'hidden' }}>
                             <Key style={{ width: '0.875rem', height: '0.875rem', color: 'var(--primary-light)', flexShrink: 0 }} />
@@ -502,6 +416,7 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                 </div>
               ))}
 
+              {/* Create New Account Section */}
               {showCreate && (
                 <div
                   style={{
@@ -519,49 +434,25 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                   </span>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                     <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                      {t('common.accounts.name')}
+                      Tên Ví / Tài Khoản (* Bắt buộc)
                     </label>
                     <input
                       className="input-field"
-                      placeholder="e.g. Personal Live, Topstep Eval"
+                      placeholder="Ví dụ: The5ers 100k Challenge, Live Account..."
                       value={newName}
                       onChange={(e) => setNewName(e.target.value)}
                     />
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                      <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                        {t('common.accounts.balance')}
-                      </label>
-                      <input
-                        className="input-field"
-                        type="number"
-                        placeholder={t('common.accounts.balance')}
-                        value={newBalance}
-                        onChange={(e) => setNewBalance(parseFloat(e.target.value) || 0)}
-                      />
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                      <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                        {t('common.accounts.platform')}
-                      </label>
-                      <Select
-                        value={newPlatform}
-                        onChange={(val) => setNewPlatform(val as TradingAccount['platform'])}
-                        options={platforms}
-                      />
-                    </div>
-                  </div>
-
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                     <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                      MT5 / Account Number (Optional)
+                      Số dư ban đầu ($)
                     </label>
                     <input
                       className="input-field"
-                      placeholder="e.g. 25867240"
-                      value={newAccountId}
-                      onChange={(e) => setNewAccountId(e.target.value)}
+                      type="number"
+                      placeholder="100000"
+                      value={newBalance}
+                      onChange={(e) => setNewBalance(parseFloat(e.target.value) || 0)}
                     />
                   </div>
 
@@ -605,21 +496,10 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                     fontWeight: 600,
                     cursor: 'pointer',
                     transition: 'all 0.2s ease-in-out',
-                    outline: 'none',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.borderColor = 'var(--primary)';
-                    e.currentTarget.style.color = 'var(--text)';
-                    e.currentTarget.style.background = 'var(--primary-glow)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.borderColor = 'var(--border-hover)';
-                    e.currentTarget.style.color = 'var(--primary-light)';
-                    e.currentTarget.style.background = 'var(--surface-2)';
                   }}
                 >
                   <Plus style={{ width: '1rem', height: '1rem' }} />
-                  {t('common.accounts.addNew')}
+                  Tạo Ví Giao Dịch Mới
                 </button>
               )}
             </div>
