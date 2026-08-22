@@ -12,7 +12,9 @@ import {
   Sparkles,
   ArrowRight,
   Database,
-  Globe
+  Globe,
+  Copy,
+  Check
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { TradingAccount } from '@/types/supabase'
@@ -21,19 +23,19 @@ import { Select } from '@/components/ui/select'
 export default function ApiTestPage() {
   const supabase = createClient()
   const [userId, setUserId] = useState<string | null>(null)
+  const [accessToken, setAccessToken] = useState<string>('')
   const [accounts, setAccounts] = useState<TradingAccount[]>([])
   const [selectedAccountId, setSelectedAccountId] = useState<string>('')
-  
-  const [apiKey, setApiKey] = useState('')
-  const [accountNumber, setAccountNumber] = useState('')
 
-  // Test Execution Engine: 'supabase_client' (Trực tiếp qua Supabase SDK - Hoạt động cả trên GitHub Pages) | 'next_api' (Webhook Route)
-  const [testEngine, setTestEngine] = useState<'supabase_client' | 'next_api'>('supabase_client')
+  // Supabase Config
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://dhntzdxkzdiakymgbjqg.supabase.co'
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
 
-  // Form State
-  const [isBatchMode, setIsBatchMode] = useState(false)
+  // REST API Explorer Controls
+  const [method, setMethod] = useState<'GET' | 'POST' | 'PATCH' | 'DELETE'>('POST')
+  const [tableEndpoint, setTableEndpoint] = useState<string>('trades?on_conflict=ticket,user_id')
   
-  // Single Deal Form
+  // Single Deal Form State (dùng để sinh JSON payload)
   const [ticket, setTicket] = useState('8849201')
   const [symbol, setSymbol] = useState('EURUSD')
   const [direction, setDirection] = useState<'buy' | 'sell'>('buy')
@@ -46,48 +48,55 @@ export default function ApiTestPage() {
   const [openTime, setOpenTime] = useState(new Date(Date.now() - 3600 * 1000 * 2).toISOString().slice(0, 16))
   const [closeTime, setCloseTime] = useState(new Date().toISOString().slice(0, 16))
 
-  // Custom Raw JSON Batch
-  const [rawBatchJson, setRawBatchJson] = useState('')
+  const [useRawJson, setUseRawJson] = useState(false)
+  const [rawJsonBody, setRawJsonBody] = useState('')
 
-  // Request & Response state
+  // Execution & Response State
   const [sending, setSending] = useState(false)
   const [responseStatus, setResponseStatus] = useState<number | null>(null)
+  const [responseHeaders, setResponseHeaders] = useState<Record<string, string>>({})
   const [responseBody, setResponseBody] = useState<any>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [copiedUrl, setCopiedUrl] = useState(false)
 
   useEffect(() => {
-    async function loadAccounts() {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (user) {
-        setUserId(user.id)
+    async function loadSession() {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (session) {
+        setUserId(session.user.id)
+        setAccessToken(session.access_token)
+
         const { data } = await supabase
           .from('trading_accounts')
           .select('*')
-          .eq('user_id', user.id)
+          .eq('user_id', session.user.id)
 
         if (data && data.length > 0) {
           setAccounts(data)
           setSelectedAccountId(data[0].id)
-          setApiKey(data[0].api_key_encrypted || '')
-          setAccountNumber(data[0].account_id || '1002345')
         }
       }
     }
-    loadAccounts()
+    loadSession()
   }, [])
 
-  const handleAccountChange = (accId: string) => {
-    setSelectedAccountId(accId)
-    const acc = accounts.find(a => a.id === accId)
-    if (acc) {
-      setApiKey(acc.api_key_encrypted || '')
-      setAccountNumber(acc.account_id || '')
-    }
+  // Presets
+  const presetGetAccounts = () => {
+    setMethod('GET')
+    setTableEndpoint('trading_accounts?select=*')
+    setUseRawJson(false)
   }
 
-  // Load Presets
-  const applyPresetWin = () => {
-    setIsBatchMode(false)
+  const presetGetTrades = () => {
+    setMethod('GET')
+    setTableEndpoint('trades?select=*&order=close_time.desc&limit=10')
+    setUseRawJson(false)
+  }
+
+  const presetPostTradeWin = () => {
+    setMethod('POST')
+    setTableEndpoint('trades?on_conflict=ticket,user_id')
+    setUseRawJson(false)
     setTicket(String(Math.floor(1000000 + Math.random() * 9000000)))
     setSymbol('EURUSD')
     setDirection('buy')
@@ -99,8 +108,10 @@ export default function ApiTestPage() {
     setSwap(0.00)
   }
 
-  const applyPresetLoss = () => {
-    setIsBatchMode(false)
+  const presetPostTradeLoss = () => {
+    setMethod('POST')
+    setTableEndpoint('trades?on_conflict=ticket,user_id')
+    setUseRawJson(false)
     setTicket(String(Math.floor(1000000 + Math.random() * 9000000)))
     setSymbol('XAUUSD')
     setDirection('sell')
@@ -112,44 +123,6 @@ export default function ApiTestPage() {
     setSwap(-1.20)
   }
 
-  const applyPresetBatch = () => {
-    setIsBatchMode(true)
-    const t1 = Math.floor(1000000 + Math.random() * 9000000)
-    const t2 = Math.floor(1000000 + Math.random() * 9000000)
-    const batchData = [
-      {
-        AccountNumber: accountNumber || '1002345',
-        Ticket: String(t1),
-        Symbol: 'GBPUSD',
-        Direction: 'buy',
-        Lots: 0.5,
-        OpenPrice: 1.27000,
-        ClosePrice: 1.27500,
-        Profit: 250.00,
-        Commission: -3.50,
-        Swap: 0.00,
-        OpenTime: new Date(Date.now() - 3600 * 1000 * 4).toISOString(),
-        CloseTime: new Date(Date.now() - 3600 * 1000 * 2).toISOString(),
-      },
-      {
-        AccountNumber: accountNumber || '1002345',
-        Ticket: String(t2),
-        Symbol: 'BTCUSD',
-        Direction: 'buy',
-        Lots: 0.1,
-        OpenPrice: 65000.00,
-        ClosePrice: 66200.00,
-        Profit: 120.00,
-        Commission: -2.00,
-        Swap: -0.50,
-        OpenTime: new Date(Date.now() - 3600 * 1000 * 6).toISOString(),
-        CloseTime: new Date(Date.now() - 3600 * 1000 * 1).toISOString(),
-      }
-    ]
-    setRawBatchJson(JSON.stringify(batchData, null, 2))
-  }
-
-  // Calculate pips
   const calculatePips = (sym: string, dir: 'buy' | 'sell', op: number, cp: number): number => {
     if (op === 0 || cp === 0) return 0
     const diff = cp - op
@@ -159,125 +132,102 @@ export default function ApiTestPage() {
     return Number((diff * 10000 * mult).toFixed(1))
   }
 
-  // Get current payload
-  const getPayload = () => {
-    if (isBatchMode) {
-      try {
-        return JSON.parse(rawBatchJson)
-      } catch (e) {
-        return { error: 'Invalid JSON in Batch Editor' }
-      }
-    } else {
-      return {
-        AccountNumber: accountNumber,
-        Ticket: ticket,
-        Symbol: symbol,
-        Direction: direction,
-        Lots: lots,
-        OpenPrice: openPrice,
-        ClosePrice: closePrice,
-        Profit: profit,
-        Commission: commission,
-        Swap: swap,
-        OpenTime: new Date(openTime).toISOString(),
-        CloseTime: new Date(closeTime).toISOString(),
-      }
+  // Built Payload Object for Supabase REST API
+  const getSingleTradePayload = () => {
+    const opTime = new Date(openTime)
+    const clTime = new Date(closeTime)
+    const durationMins = Math.max(0, Math.round((clTime.getTime() - opTime.getTime()) / (1000 * 60)))
+    const pipsVal = calculatePips(symbol, direction, openPrice, closePrice)
+
+    return {
+      user_id: userId,
+      account_id: selectedAccountId || null,
+      ticket: ticket,
+      symbol: symbol.toUpperCase(),
+      direction: direction,
+      open_price: openPrice,
+      close_price: closePrice,
+      lots: lots,
+      profit: profit,
+      commission: commission,
+      swap: swap,
+      open_time: opTime.toISOString(),
+      close_time: clTime.toISOString(),
+      pips: pipsVal,
+      duration_minutes: durationMins,
     }
   }
 
-  // Handle Execute Test
-  const handleExecuteTest = async () => {
+  const getRequestBody = () => {
+    if (method === 'GET') return undefined
+    if (useRawJson) {
+      try {
+        return JSON.parse(rawJsonBody)
+      } catch (e) {
+        return { error: 'Lỗi định dạng JSON' }
+      }
+    } else {
+      return [getSingleTradePayload()]
+    }
+  }
+
+  const getFullTargetUrl = () => {
+    const cleanEndpoint = tableEndpoint.startsWith('/') ? tableEndpoint.substring(1) : tableEndpoint
+    return `${supabaseUrl}/rest/v1/${cleanEndpoint}`
+  }
+
+  // Execute direct HTTP fetch to Supabase REST API
+  const handleExecuteRestFetch = async () => {
     setSending(true)
     setErrorMsg(null)
     setResponseBody(null)
     setResponseStatus(null)
 
     try {
-      const payload = getPayload()
-      if (payload.error) {
-        setErrorMsg(payload.error)
+      const targetUrl = getFullTargetUrl()
+      const bodyObj = getRequestBody()
+
+      if (bodyObj && (bodyObj as any).error) {
+        setErrorMsg((bodyObj as any).error)
         setSending(false)
         return
       }
 
-      // Method 1: DIRECT SUPABASE SDK CLIENT (Works everywhere including GitHub Pages!)
-      if (testEngine === 'supabase_client') {
-        if (!userId) {
-          setErrorMsg('Vui lòng đăng nhập để gửi lệnh trực tiếp vào Supabase Database.')
-          setSending(false)
-          return
-        }
+      const headers: Record<string, string> = {
+        'apikey': anonKey,
+        'Authorization': `Bearer ${accessToken || anonKey}`,
+        'Content-Type': 'application/json',
+      }
 
-        const rawItems = Array.isArray(payload) ? payload : [payload]
-        const tradesToUpsert = rawItems.map((item: any, i: number) => {
-          const opTime = new Date(item.OpenTime ?? item.openTime ?? Date.now())
-          const clTime = new Date(item.CloseTime ?? item.closeTime ?? Date.now())
-          const durationMins = Math.max(0, Math.round((clTime.getTime() - opTime.getTime()) / (1000 * 60)))
-          const p = Number(item.Profit ?? item.profit ?? 0)
-          const c = Number(item.Commission ?? item.commission ?? 0)
-          const s = Number(item.Swap ?? item.swap ?? 0)
-          const opPrice = Number(item.OpenPrice ?? item.openPrice ?? 0)
-          const clPrice = Number(item.ClosePrice ?? item.closePrice ?? 0)
-          const dir = String(item.Direction ?? item.direction ?? 'buy').toLowerCase() as 'buy' | 'sell'
-          const sym = String(item.Symbol ?? item.symbol ?? 'EURUSD').toUpperCase()
+      if (method === 'POST' || method === 'PATCH') {
+        headers['Prefer'] = 'return=representation'
+      }
 
-          return {
-            user_id: userId,
-            account_id: selectedAccountId || null,
-            ticket: String(item.Ticket ?? item.ticket ?? `test-${i}-${Date.now()}`),
-            symbol: sym,
-            direction: dir,
-            open_price: opPrice,
-            close_price: clPrice,
-            lots: Number(item.Lots ?? item.lots ?? 0.01),
-            profit: p,
-            commission: c,
-            swap: s,
-            open_time: opTime.toISOString(),
-            close_time: clTime.toISOString(),
-            pips: calculatePips(sym, dir, opPrice, clPrice),
-            duration_minutes: durationMins,
-          }
-        })
+      const options: RequestInit = {
+        method,
+        headers,
+      }
 
-        // Execute Upsert directly using Supabase Client SDK
-        const { data, error } = await supabase
-          .from('trades')
-          .upsert(tradesToUpsert, { onConflict: 'ticket,user_id' })
-          .select('id, ticket, symbol, direction, profit, close_time')
+      if (method !== 'GET' && bodyObj !== undefined) {
+        options.body = JSON.stringify(bodyObj)
+      }
 
-        if (error) {
-          setResponseStatus(400)
-          setErrorMsg(`Supabase Error: ${error.message}`)
-          setResponseBody({ success: false, error: error.message })
-        } else {
-          setResponseStatus(200)
-          setResponseBody({
-            success: true,
-            engine: 'Supabase Direct Client SDK (GitHub Pages Compatible)',
-            message: `Lưu thành công ${tradesToUpsert.length} lệnh trực tiếp vào CSDL Supabase!`,
-            processed: tradesToUpsert.length,
-            insertedData: data,
-          })
-        }
-      } 
-      // Method 2: NEXT.JS ROUTE HANDLER (POST /api/v1/deals/closed)
-      else {
-        const res = await fetch('/api/v1/deals/closed', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-API-Key': apiKey.trim(),
-          },
-          body: JSON.stringify(payload),
-        })
+      const res = await fetch(targetUrl, options)
+      setResponseStatus(res.status)
 
-        setResponseStatus(res.status)
-        const data = await res.json()
-        setResponseBody(data)
+      const headerMap: Record<string, string> = {}
+      res.headers.forEach((v, k) => { headerMap[k] = v })
+      setResponseHeaders(headerMap)
+
+      const text = await res.text()
+      try {
+        const json = JSON.parse(text)
+        setResponseBody(json)
+      } catch (e) {
+        setResponseBody(text)
       }
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Lỗi gửi dữ liệu')
+      setErrorMsg(err?.message || 'Lỗi gửi HTTP fetch đến Supabase REST API')
     } finally {
       setSending(false)
     }
@@ -290,255 +240,221 @@ export default function ApiTestPage() {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <h2 className="dashboard-welcome-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <FileCode style={{ color: 'var(--primary-light)' }} />
-              Kiểm Thử Thêm Lệnh Giao Dịch (API Test)
+              <Database style={{ color: '#10b981' }} />
+              Kiểm Thử Supabase REST API Explorer
             </h2>
             <p className="dashboard-welcome-desc">
-              Trang kiểm thử ghi trực tiếp dữ liệu Lệnh vào CSDL Supabase (tương tự như Import Excel/CSV) hoặc gửi qua Webhook Route Handler.
+              Gửi HTTP request trực tiếp tới Supabase REST API Endpoint (<code>{supabaseUrl}/rest/v1/...</code>).
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
-            <button onClick={applyPresetWin} className="btn-secondary" style={{ fontSize: '0.75rem', padding: '0.375rem 0.75rem' }}>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <button onClick={presetGetAccounts} className="btn-secondary" style={{ fontSize: '0.75rem', padding: '0.375rem 0.75rem' }}>
+              <Database style={{ width: '0.875rem', height: '0.875rem', color: '#60a5fa' }} />
+              GET /trading_accounts
+            </button>
+            <button onClick={presetGetTrades} className="btn-secondary" style={{ fontSize: '0.75rem', padding: '0.375rem 0.75rem' }}>
+              <Database style={{ width: '0.875rem', height: '0.875rem', color: '#a78bfa' }} />
+              GET /trades
+            </button>
+            <button onClick={presetPostTradeWin} className="btn-secondary" style={{ fontSize: '0.75rem', padding: '0.375rem 0.75rem' }}>
               <Sparkles style={{ width: '0.875rem', height: '0.875rem', color: '#10b981' }} />
-              + Lệnh Thắng mẫu
+              + POST Lệnh Thắng
             </button>
-            <button onClick={applyPresetLoss} className="btn-secondary" style={{ fontSize: '0.75rem', padding: '0.375rem 0.75rem' }}>
+            <button onClick={presetPostTradeLoss} className="btn-secondary" style={{ fontSize: '0.75rem', padding: '0.375rem 0.75rem' }}>
               <Sparkles style={{ width: '0.875rem', height: '0.875rem', color: '#ef4444' }} />
-              + Lệnh Thua mẫu
-            </button>
-            <button onClick={applyPresetBatch} className="btn-secondary" style={{ fontSize: '0.75rem', padding: '0.375rem 0.75rem' }}>
-              <Layers style={{ width: '0.875rem', height: '0.875rem', color: 'var(--primary-light)' }} />
-              + Mẫu Batch Sync
+              + POST Lệnh Thua
             </button>
           </div>
         </div>
 
-        {/* Main Grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem', marginTop: '1.5rem' }}>
-          {/* Left Form: Parameters */}
-          <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <h3 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text)', borderBottom: '1px solid var(--border)', paddingBottom: '0.75rem' }}>
-              ⚙️ 1. Cấu Hình Lệnh Test
-            </h3>
+        {/* URL Target Bar */}
+        <div className="card" style={{ marginTop: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', background: 'var(--surface-2)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--primary-light)' }}>
+              🌐 Supabase Target Request URL:
+            </span>
+            <button
+              onClick={() => {
+                navigator.clipboard.writeText(getFullTargetUrl())
+                setCopiedUrl(true)
+                setTimeout(() => setCopiedUrl(false), 2000)
+              }}
+              style={{ background: 'none', border: 'none', color: copiedUrl ? '#10b981' : 'var(--primary-light)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem', fontWeight: 600 }}
+            >
+              {copiedUrl ? <Check style={{ width: '0.875rem', height: '0.875rem' }} /> : <Copy style={{ width: '0.875rem', height: '0.875rem' }} />}
+              {copiedUrl ? 'Copied' : 'Copy Full URL'}
+            </button>
+          </div>
+          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+            <select
+              value={method}
+              onChange={(e) => setMethod(e.target.value as any)}
+              className="input-field"
+              style={{ width: '110px', fontWeight: 700, color: method === 'GET' ? '#60a5fa' : (method === 'POST' ? '#10b981' : '#f59e0b') }}
+            >
+              <option value="GET">GET</option>
+              <option value="POST">POST</option>
+              <option value="PATCH">PATCH</option>
+              <option value="DELETE">DELETE</option>
+            </select>
 
-            {/* Test Engine Switcher (Supabase SDK vs Next.js API Route) */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
-              <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--primary-light)' }}>
-                Phương Thức Thực Thư (Test Engine)
-              </label>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-                <button
-                  type="button"
-                  onClick={() => setTestEngine('supabase_client')}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.375rem',
-                    padding: '0.625rem',
-                    borderRadius: 'var(--radius-sm)',
-                    fontSize: '0.75rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    background: testEngine === 'supabase_client' ? 'rgba(16, 185, 129, 0.15)' : 'var(--surface-2)',
-                    border: `1px solid ${testEngine === 'supabase_client' ? '#10b981' : 'var(--border)'}`,
-                    color: testEngine === 'supabase_client' ? '#10b981' : 'var(--text-muted)'
-                  }}
-                >
-                  <Database style={{ width: '0.875rem', height: '0.875rem' }} />
-                  Supabase Client SDK (Mọi Hosting)
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setTestEngine('next_api')}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.375rem',
-                    padding: '0.625rem',
-                    borderRadius: 'var(--radius-sm)',
-                    fontSize: '0.75rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    background: testEngine === 'next_api' ? 'rgba(124, 58, 237, 0.15)' : 'var(--surface-2)',
-                    border: `1px solid ${testEngine === 'next_api' ? '#7c3aed' : 'var(--border)'}`,
-                    color: testEngine === 'next_api' ? 'var(--primary-light)' : 'var(--text-muted)'
-                  }}
-                >
-                  <Globe style={{ width: '0.875rem', height: '0.875rem' }} />
-                  Next.js Webhook Route Handler
-                </button>
-              </div>
-              <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', margin: 0, marginTop: '0.25rem' }}>
-                {testEngine === 'supabase_client'
-                  ? '⚡ Chế độ Supabase Client: Lưu lệnh trực tiếp vào DB giống hệt tính năng Import CSV/Excel (hoạt động 100% trên GitHub Pages & Web).'
-                  : '🌐 Chế độ Webhook Route Handler: POST tới /api/v1/deals/closed (dùng cho MT5 Bot EA hoặc Vercel Deployment).'}
-              </p>
-            </div>
-
-            {/* Account Selector */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
-              <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                Tài khoản Giao dịch (Trading Account)
-              </label>
-              <Select
-                value={selectedAccountId}
-                onChange={handleAccountChange}
-                options={accounts.map(acc => ({
-                  value: acc.id,
-                  label: `${acc.name} (${acc.platform.toUpperCase()}) - ${acc.account_id || 'Chưa gán số MT5'}`
-                }))}
+            <div style={{ flex: 1, display: 'flex', alignItems: 'center', background: 'var(--surface-3)', border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)', padding: '0 0.75rem', height: '2.5rem' }}>
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontFamily: 'monospace' }}>
+                {supabaseUrl}/rest/v1/
+              </span>
+              <input
+                value={tableEndpoint}
+                onChange={(e) => setTableEndpoint(e.target.value)}
+                placeholder="trading_accounts?select=*"
+                style={{ flex: 1, background: 'none', border: 'none', color: 'var(--text)', fontFamily: 'monospace', fontSize: '0.8125rem', outline: 'none', paddingLeft: '0.25rem' }}
               />
             </div>
+          </div>
+        </div>
 
-            {/* API Key & Account Number */}
-            {testEngine === 'next_api' && (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                    X-API-Key Header
-                  </label>
-                  <input
-                    className="input-field"
-                    value={apiKey}
-                    onChange={(e) => setApiKey(e.target.value)}
-                    placeholder="sk_live_..."
-                    style={{ fontFamily: 'monospace', fontSize: '0.75rem' }}
-                  />
-                </div>
+        {/* Main Grid */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem', marginTop: '1.25rem' }}>
+          {/* Left Panel: Request Parameters / Body */}
+          <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <h3 style={{ fontSize: '0.9375rem', fontWeight: 600, color: 'var(--text)', borderBottom: '1px solid var(--border)', paddingBottom: '0.5rem' }}>
+              🛠️ Request Configuration
+            </h3>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                    AccountNumber (MT5)
-                  </label>
-                  <input
-                    className="input-field"
-                    value={accountNumber}
-                    onChange={(e) => setAccountNumber(e.target.value)}
-                    placeholder="25867240"
-                    style={{ fontFamily: 'monospace', fontSize: '0.75rem' }}
-                  />
-                </div>
+            {/* Trading Account Selector */}
+            {method !== 'GET' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
+                <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                  Gắn với Tài khoản Giao dịch (Trading Account)
+                </label>
+                <Select
+                  value={selectedAccountId}
+                  onChange={(val: string) => setSelectedAccountId(val)}
+                  options={accounts.map(acc => ({
+                    value: acc.id,
+                    label: `${acc.name} (${acc.platform.toUpperCase()}) - ${acc.account_id || 'Không có số MT5'}`
+                  }))}
+                />
               </div>
             )}
 
-            {/* Mode Selector */}
-            <div style={{ display: 'flex', gap: '1rem', background: 'var(--surface-2)', padding: '0.5rem', borderRadius: 'var(--radius-sm)' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', fontSize: '0.75rem', cursor: 'pointer', fontWeight: 600 }}>
-                <input
-                  type="radio"
-                  name="mode"
-                  checked={!isBatchMode}
-                  onChange={() => setIsBatchMode(false)}
-                />
-                Single Deal (1 Lệnh Realtime)
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', fontSize: '0.75rem', cursor: 'pointer', fontWeight: 600 }}>
-                <input
-                  type="radio"
-                  name="mode"
-                  checked={isBatchMode}
-                  onChange={() => {
-                    setIsBatchMode(true)
-                    if (!rawBatchJson) applyPresetBatch()
-                  }}
-                />
-                Batch Array (Nhiều Lệnh)
-              </label>
+            {/* Headers Display */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem', background: 'var(--surface-2)', padding: '0.75rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)' }}>
+              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--primary-light)' }}>
+                🔑 Headers Tự Động Đính Kèm:
+              </span>
+              <div style={{ fontSize: '0.7rem', fontFamily: 'monospace', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                <div><strong>apikey:</strong> {anonKey ? `${anonKey.slice(0, 10)}...` : 'N/A'}</div>
+                <div><strong>Authorization:</strong> Bearer {accessToken ? `${accessToken.slice(0, 15)}...` : 'Anon Token'}</div>
+                <div><strong>Content-Type:</strong> application/json</div>
+                {(method === 'POST' || method === 'PATCH') && <div><strong>Prefer:</strong> return=representation</div>}
+              </div>
             </div>
 
-            {/* Form Fields for Single Deal */}
-            {!isBatchMode ? (
+            {/* Request Body (For POST / PATCH) */}
+            {method !== 'GET' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem' }}>
-                  <div>
-                    <label style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>PositionId / Ticket</label>
-                    <input className="input-field" value={ticket} onChange={(e) => setTicket(e.target.value)} />
-                  </div>
-                  <div>
-                    <label style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Symbol</label>
-                    <input className="input-field" value={symbol} onChange={(e) => setSymbol(e.target.value)} />
-                  </div>
-                  <div>
-                    <label style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Direction</label>
-                    <select
-                      className="input-field"
-                      value={direction}
-                      onChange={(e) => setDirection(e.target.value as any)}
-                    >
-                      <option value="buy">buy</option>
-                      <option value="sell">sell</option>
-                    </select>
-                  </div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                    Payload Data (Mẫu nhập hoặc RAW JSON)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!useRawJson) {
+                        setRawJsonBody(JSON.stringify([getSingleTradePayload()], null, 2))
+                      }
+                      setUseRawJson(!useRawJson)
+                    }}
+                    style={{ background: 'none', border: 'none', color: 'var(--primary-light)', fontSize: '0.75rem', cursor: 'pointer', fontWeight: 600 }}
+                  >
+                    {useRawJson ? 'Switch to Form Fields' : 'Switch to RAW JSON Editor'}
+                  </button>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem' }}>
-                  <div>
-                    <label style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Lots (Volume)</label>
-                    <input type="number" step="0.01" className="input-field" value={lots} onChange={(e) => setLots(parseFloat(e.target.value) || 0)} />
-                  </div>
-                  <div>
-                    <label style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>OpenPrice</label>
-                    <input type="number" step="0.00001" className="input-field" value={openPrice} onChange={(e) => setOpenPrice(parseFloat(e.target.value) || 0)} />
-                  </div>
-                  <div>
-                    <label style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>ClosePrice</label>
-                    <input type="number" step="0.00001" className="input-field" value={closePrice} onChange={(e) => setClosePrice(parseFloat(e.target.value) || 0)} />
-                  </div>
-                </div>
+                {!useRawJson ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem' }}>
+                      <div>
+                        <label style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Ticket</label>
+                        <input className="input-field" value={ticket} onChange={(e) => setTicket(e.target.value)} />
+                      </div>
+                      <div>
+                        <label style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Symbol</label>
+                        <input className="input-field" value={symbol} onChange={(e) => setSymbol(e.target.value)} />
+                      </div>
+                      <div>
+                        <label style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Direction</label>
+                        <select className="input-field" value={direction} onChange={(e) => setDirection(e.target.value as any)}>
+                          <option value="buy">buy</option>
+                          <option value="sell">sell</option>
+                        </select>
+                      </div>
+                    </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem' }}>
-                  <div>
-                    <label style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Profit ($)</label>
-                    <input type="number" step="0.01" className="input-field" value={profit} onChange={(e) => setProfit(parseFloat(e.target.value) || 0)} />
-                  </div>
-                  <div>
-                    <label style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Commission ($)</label>
-                    <input type="number" step="0.01" className="input-field" value={commission} onChange={(e) => setCommission(parseFloat(e.target.value) || 0)} />
-                  </div>
-                  <div>
-                    <label style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Swap ($)</label>
-                    <input type="number" step="0.01" className="input-field" value={swap} onChange={(e) => setSwap(parseFloat(e.target.value) || 0)} />
-                  </div>
-                </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem' }}>
+                      <div>
+                        <label style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Lots</label>
+                        <input type="number" step="0.01" className="input-field" value={lots} onChange={(e) => setLots(parseFloat(e.target.value) || 0)} />
+                      </div>
+                      <div>
+                        <label style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>OpenPrice</label>
+                        <input type="number" step="0.00001" className="input-field" value={openPrice} onChange={(e) => setOpenPrice(parseFloat(e.target.value) || 0)} />
+                      </div>
+                      <div>
+                        <label style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>ClosePrice</label>
+                        <input type="number" step="0.00001" className="input-field" value={closePrice} onChange={(e) => setClosePrice(parseFloat(e.target.value) || 0)} />
+                      </div>
+                    </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-                  <div>
-                    <label style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>OpenTime</label>
-                    <input type="datetime-local" className="input-field" value={openTime} onChange={(e) => setOpenTime(e.target.value)} />
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem' }}>
+                      <div>
+                        <label style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Profit ($)</label>
+                        <input type="number" step="0.01" className="input-field" value={profit} onChange={(e) => setProfit(parseFloat(e.target.value) || 0)} />
+                      </div>
+                      <div>
+                        <label style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Commission ($)</label>
+                        <input type="number" step="0.01" className="input-field" value={commission} onChange={(e) => setCommission(parseFloat(e.target.value) || 0)} />
+                      </div>
+                      <div>
+                        <label style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>Swap ($)</label>
+                        <input type="number" step="0.01" className="input-field" value={swap} onChange={(e) => setSwap(parseFloat(e.target.value) || 0)} />
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                      <div>
+                        <label style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>OpenTime</label>
+                        <input type="datetime-local" className="input-field" value={openTime} onChange={(e) => setOpenTime(e.target.value)} />
+                      </div>
+                      <div>
+                        <label style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>CloseTime</label>
+                        <input type="datetime-local" className="input-field" value={closeTime} onChange={(e) => setCloseTime(e.target.value)} />
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <label style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>CloseTime</label>
-                    <input type="datetime-local" className="input-field" value={closeTime} onChange={(e) => setCloseTime(e.target.value)} />
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                <label style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>RAW Batch JSON Array</label>
-                <textarea
-                  rows={10}
-                  className="input-field"
-                  style={{ fontFamily: 'monospace', fontSize: '0.75rem', lineHeight: 1.4 }}
-                  value={rawBatchJson}
-                  onChange={(e) => setRawBatchJson(e.target.value)}
-                />
+                ) : (
+                  <textarea
+                    rows={10}
+                    className="input-field"
+                    style={{ fontFamily: 'monospace', fontSize: '0.75rem', lineHeight: 1.4 }}
+                    value={rawJsonBody}
+                    onChange={(e) => setRawJsonBody(e.target.value)}
+                  />
+                )}
               </div>
             )}
 
-            {/* Submit Button */}
+            {/* Execute Button */}
             <button
-              onClick={handleExecuteTest}
+              onClick={handleExecuteRestFetch}
               disabled={sending}
               className="btn-import-submit"
               style={{
                 marginTop: '0.5rem',
                 height: '2.75rem',
-                background: testEngine === 'supabase_client' ? 'linear-gradient(135deg, #10b981, #059669)' : 'linear-gradient(135deg, #7c3aed, #a855f7)',
-                boxShadow: testEngine === 'supabase_client' ? '0 4px 16px rgba(16, 185, 129, 0.3)' : '0 4px 16px rgba(124, 58, 237, 0.3)',
+                background: 'linear-gradient(135deg, #10b981, #059669)',
+                boxShadow: '0 4px 16px rgba(16, 185, 129, 0.3)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -549,48 +465,48 @@ export default function ApiTestPage() {
               {sending ? (
                 <>
                   <RefreshCw style={{ width: '1rem', height: '1rem', animation: 'spin-slow 1s linear infinite' }} />
-                  Đang xử lý dữ liệu...
+                  Đang thực thi HTTP Fetch...
                 </>
               ) : (
                 <>
                   <Send style={{ width: '1rem', height: '1rem' }} />
-                  {testEngine === 'supabase_client' ? 'Thêm Lệnh Trực Tiếp Vào Supabase (Run Client Test)' : 'Gửi Webhook Test (POST /api/v1/deals/closed)'}
+                  Gửi Request HTTP Fetch ({method} Supabase REST API)
                 </>
               )}
             </button>
           </div>
 
-          {/* Right Preview: Payload & Response Output */}
+          {/* Right Panel: Output & Live JSON */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-            {/* Live Payload Preview */}
-            <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <h4 style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--primary-light)', margin: 0 }}>
-                  📄 Live Payload Preview (Dữ liệu Lệnh)
-                </h4>
-                <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                  {testEngine === 'supabase_client' ? 'Supabase JS SDK (.upsert)' : 'POST /api/v1/deals/closed'}
-                </span>
+            {/* Payload Preview */}
+            {method !== 'GET' && (
+              <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <h4 style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--primary-light)', margin: 0 }}>
+                    📄 Request Body Preview
+                  </h4>
+                  <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>JSON Payload</span>
+                </div>
+                <pre style={{
+                  background: 'rgba(0,0,0,0.4)',
+                  padding: '0.75rem',
+                  borderRadius: 'var(--radius-sm)',
+                  fontSize: '0.75rem',
+                  color: '#a7f3d0',
+                  maxHeight: '160px',
+                  overflowY: 'auto',
+                  fontFamily: 'monospace'
+                }}>
+                  {JSON.stringify(getRequestBody(), null, 2)}
+                </pre>
               </div>
-              <pre style={{
-                background: 'rgba(0,0,0,0.4)',
-                padding: '0.75rem',
-                borderRadius: 'var(--radius-sm)',
-                fontSize: '0.75rem',
-                color: '#a7f3d0',
-                maxHeight: '180px',
-                overflowY: 'auto',
-                fontFamily: 'monospace'
-              }}>
-                {JSON.stringify(getPayload(), null, 2)}
-              </pre>
-            </div>
+            )}
 
-            {/* Server Response Box */}
+            {/* Server Response Panel */}
             <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', flex: 1 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border)', paddingBottom: '0.5rem' }}>
                 <h4 style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text)', margin: 0 }}>
-                  📡 Phản Hồi Từ Database / Server (Output)
+                  📡 Phản Hồi Từ Supabase REST API
                 </h4>
                 {responseStatus && (
                   <span style={{
@@ -598,11 +514,11 @@ export default function ApiTestPage() {
                     borderRadius: '4px',
                     fontSize: '0.75rem',
                     fontWeight: 700,
-                    background: responseStatus === 200 || responseStatus === 201 ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)',
-                    color: responseStatus === 200 || responseStatus === 201 ? '#10b981' : '#ef4444',
-                    border: `1px solid ${responseStatus === 200 || responseStatus === 201 ? '#10b981' : '#ef4444'}`
+                    background: responseStatus >= 200 && responseStatus < 300 ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)',
+                    color: responseStatus >= 200 && responseStatus < 300 ? '#10b981' : '#ef4444',
+                    border: `1px solid ${responseStatus >= 200 && responseStatus < 300 ? '#10b981' : '#ef4444'}`
                   }}>
-                    STATUS {responseStatus}
+                    HTTP {responseStatus}
                   </span>
                 )}
               </div>
@@ -614,34 +530,27 @@ export default function ApiTestPage() {
                 </div>
               )}
 
-              {responseBody ? (
+              {responseBody !== null ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                  {responseBody.success && (
-                    <div className="feedback-alert feedback-alert-success">
-                      <CheckCircle2 style={{ width: '1rem', height: '1rem', flexShrink: 0 }} />
-                      <p>{responseBody.message || 'Lưu dữ liệu thành công!'}</p>
-                    </div>
-                  )}
-
                   <pre style={{
                     background: 'var(--surface-2)',
                     padding: '1rem',
                     borderRadius: 'var(--radius-sm)',
                     fontSize: '0.75rem',
-                    color: responseBody.success ? '#93c5fd' : '#fca5a5',
+                    color: responseStatus && responseStatus >= 200 && responseStatus < 300 ? '#93c5fd' : '#fca5a5',
                     border: '1px solid var(--border)',
-                    maxHeight: '260px',
+                    maxHeight: '300px',
                     overflowY: 'auto',
                     fontFamily: 'monospace'
                   }}>
-                    {JSON.stringify(responseBody, null, 2)}
+                    {typeof responseBody === 'string' ? responseBody : JSON.stringify(responseBody, null, 2)}
                   </pre>
                 </div>
               ) : (
                 !errorMsg && (
-                  <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)', fontSize: '0.8125rem' }}>
+                  <div style={{ textAlign: 'center', padding: '2.5rem', color: 'var(--text-muted)', fontSize: '0.8125rem' }}>
                     <ArrowRight style={{ width: '1.5rem', height: '1.5rem', margin: '0 auto 0.5rem auto', opacity: 0.5 }} />
-                    Bấm <strong>"Thêm Lệnh Trực Tiếp Vào Supabase"</strong> để thêm lệnh test và xem phản hồi.
+                    Bấm <strong>"Gửi Request HTTP Fetch"</strong> để kiểm thử trực tiếp REST API Supabase Cloud.
                   </div>
                 )
               )}

@@ -63,22 +63,8 @@ export default function ImportPage() {
           setAccounts(existingAccounts)
           setTradingAccountId(existingAccounts[0].id)
         } else {
-          // Create default CSV account if none exist
-          const { data: newAccount, error } = await supabase
-            .from('trading_accounts')
-            .insert({
-              user_id: user.id,
-              name: 'Default CSV Account',
-              platform: 'csv',
-              status: 'active'
-            })
-            .select('*')
-            .single()
-
-          if (!error && newAccount) {
-            setAccounts([newAccount])
-            setTradingAccountId(newAccount.id)
-          }
+          setAccounts([])
+          setTradingAccountId(null)
         }
       }
     }
