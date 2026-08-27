@@ -82,128 +82,138 @@ export function Header({ user }: { user: SupabaseUser }) {
   const displayName = user.user_metadata?.display_name || user.email?.split('@')[0] || 'Trader'
 
   return (
-    <header className="header" style={{ position: 'relative', width: '100%', padding: '0.75rem 1.75rem', borderBottom: 'none', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-      {/* Left: Logo & App Name */}
-      <Link
-        href="/dashboard"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.875rem',
-          textDecoration: 'none',
-          flexShrink: 0,
-          zIndex: 1
-        }}
-      >
-        <div className="sidebar-logo-box" style={{ width: '2.5rem', height: '2.5rem', borderRadius: '0.5rem', overflow: 'hidden', background: '#000000', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <img
-            src={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/logo.png`}
-            alt="SilentOp"
-            className="sidebar-logo-img"
-            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-          />
+    <>
+      <header className="header">
+        {/* Left: Logo & App Name */}
+        <div className="header-left">
+          <Link
+            href="/dashboard"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.75rem',
+              textDecoration: 'none'
+            }}
+          >
+            <div className="sidebar-logo-box">
+              <img
+                src={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/logo.png`}
+                alt="SilentOp"
+                className="sidebar-logo-img"
+              />
+            </div>
+            <span style={{ fontSize: '1.25rem', fontWeight: 900, letterSpacing: '-0.03em', color: 'var(--text)' }}>
+              SilentOp
+            </span>
+          </Link>
         </div>
-        <span style={{ fontSize: '1.35rem', fontWeight: 900, letterSpacing: '-0.03em', color: 'var(--text)' }}>
-          SilentOp
-        </span>
-      </Link>
 
-      {/* Center: Navigation Menu Buttons (Strictly Centered) */}
-      <nav 
-        style={{ 
-          position: 'absolute',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          display: 'flex', 
-          alignItems: 'center', 
-          gap: '0.375rem',
-          zIndex: 2
-        }}
-      >
+        {/* Center: Navigation Menu Buttons (Desktop only) */}
+        <nav className="desktop-nav">
+          {navItems.map((item) => {
+            const Icon = item.icon
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn('top-nav-btn', item.isActive && 'top-nav-btn-active')}
+              >
+                <Icon style={{ width: '1rem', height: '1rem' }} />
+                <span>{item.label}</span>
+              </Link>
+            )
+          })}
+        </nav>
+
+        {/* Right: Actions */}
+        <div className="header-actions">
+          {/* Global Trading Account Selector */}
+          <div className="header-account-select">
+            <Select
+              value={selectedAccountId}
+              onChange={(val) => setSelectedAccountId(val)}
+              options={[
+                { value: 'all', label: t('dashboard.filters.allAccounts', { count: totalTradesCount }) },
+                ...accounts.map((acc) => ({
+                  value: acc.id,
+                  label: acc.name
+                }))
+              ]}
+              style={{ height: '2.25rem', fontSize: '0.8125rem' }}
+            />
+          </div>
+
+          {/* Language Switcher */}
+          <button
+            onClick={() => setLocale(locale === 'en' ? 'vi' : 'en')}
+            className="bell-btn"
+            style={{ fontSize: '0.8125rem', fontWeight: 700, padding: '0 0.5rem', minWidth: '2.375rem', height: '2.25rem', border: '1px solid var(--border)' }}
+            title={locale === 'en' ? 'Chuyển sang Tiếng Việt' : 'Switch to English'}
+          >
+            {locale === 'en' ? 'EN' : 'VI'}
+          </button>
+
+          {/* Theme Toggle Button */}
+          {mounted && (
+            <button
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              className="bell-btn"
+              style={{ width: '2.25rem', height: '2.25rem', border: '1px solid var(--border)' }}
+              title={theme === 'dark' ? t('common.themes.switchToLight') : t('common.themes.switchToDark')}
+            >
+              {theme === 'dark' ? (
+                <Sun style={{ width: '1.125rem', height: '1.125rem', color: 'var(--warning)' }} />
+              ) : (
+                <Moon style={{ width: '1.125rem', height: '1.125rem', color: 'var(--primary-light)' }} />
+              )}
+            </button>
+          )}
+
+          {/* User dropdown with anonymous avatar icon */}
+          <div className="user-menu-wrapper" ref={dropdownRef}>
+            <button
+              onClick={() => setDropdownOpen(v => !v)}
+              className="user-menu-btn"
+              style={{ height: '2.25rem' }}
+            >
+              <div className="user-avatar" style={{ background: 'var(--surface-3)', width: '1.75rem', height: '1.75rem' }}>
+                <UserIcon style={{ width: '1rem', height: '1rem', color: 'var(--text-secondary)' }} />
+              </div>
+              <span className="user-name">{displayName}</span>
+              <ChevronDown style={{ width: '0.875rem', height: '0.875rem', color: 'var(--text-muted)' }} />
+            </button>
+
+            {dropdownOpen && (
+              <div className="user-dropdown">
+                <button
+                  onClick={handleLogout}
+                  className="dropdown-item dropdown-item-danger"
+                >
+                  <LogOut style={{ width: '1rem', height: '1rem' }} />
+                  {t('common.actions.signOut')}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Bottom Navigation Bar (Fixed at bottom for mobile screens) */}
+      <nav className="mobile-bottom-nav">
         {navItems.map((item) => {
           const Icon = item.icon
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={cn('top-nav-btn', item.isActive && 'top-nav-btn-active')}
+              className={cn('mobile-nav-item', item.isActive && 'mobile-nav-item-active')}
             >
-              <Icon style={{ width: '1rem', height: '1rem' }} />
+              <Icon style={{ width: '1.25rem', height: '1.25rem' }} />
               <span>{item.label}</span>
             </Link>
           )
         })}
       </nav>
-
-      {/* Right: Actions */}
-      <div className="header-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', marginLeft: 'auto', zIndex: 1 }}>
-        {/* Global Trading Account Selector */}
-        <div style={{ minWidth: '10.5rem', maxWidth: '14rem' }}>
-          <Select
-            value={selectedAccountId}
-            onChange={(val) => setSelectedAccountId(val)}
-            options={[
-              { value: 'all', label: t('dashboard.filters.allAccounts', { count: totalTradesCount }) },
-              ...accounts.map((acc) => ({
-                value: acc.id,
-                label: acc.name
-              }))
-            ]}
-            style={{ height: '2.25rem', fontSize: '0.8125rem' }}
-          />
-        </div>
-
-        {/* Language Switcher */}
-        <button
-          onClick={() => setLocale(locale === 'en' ? 'vi' : 'en')}
-          className="bell-btn"
-          style={{ fontSize: '0.8125rem', fontWeight: 700, padding: '0 0.5rem', minWidth: '2.5rem', border: '1px solid var(--border)' }}
-          title={locale === 'en' ? 'Chuyển sang Tiếng Việt' : 'Switch to English'}
-        >
-          {locale === 'en' ? 'EN' : 'VI'}
-        </button>
-
-        {/* Theme Toggle Button */}
-        {mounted && (
-          <button
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            className="bell-btn"
-            title={theme === 'dark' ? t('common.themes.switchToLight') : t('common.themes.switchToDark')}
-          >
-            {theme === 'dark' ? (
-              <Sun style={{ width: '1.25rem', height: '1.25rem', color: 'var(--warning)' }} />
-            ) : (
-              <Moon style={{ width: '1.25rem', height: '1.25rem', color: 'var(--primary-light)' }} />
-            )}
-          </button>
-        )}
-
-        {/* User dropdown with anonymous avatar icon */}
-        <div className="user-menu-wrapper" ref={dropdownRef}>
-          <button
-            onClick={() => setDropdownOpen(v => !v)}
-            className="user-menu-btn"
-          >
-            <div className="user-avatar" style={{ background: 'var(--surface-3)' }}>
-              <UserIcon style={{ width: '1.125rem', height: '1.125rem', color: 'var(--text-secondary)' }} />
-            </div>
-            <span className="user-name">{displayName}</span>
-            <ChevronDown style={{ width: '1rem', height: '1rem', color: 'var(--text-muted)' }} />
-          </button>
-
-          {dropdownOpen && (
-            <div className="user-dropdown">
-              <button
-                onClick={handleLogout}
-                className="dropdown-item dropdown-item-danger"
-              >
-                <LogOut style={{ width: '1rem', height: '1rem' }} />
-                {t('common.actions.signOut')}
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-    </header>
+    </>
   )
 }

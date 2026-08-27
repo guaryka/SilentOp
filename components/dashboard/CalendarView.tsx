@@ -255,6 +255,13 @@ export function CalendarView({ trades, accounts }: CalendarViewProps) {
                       return (
                         <div
                           key={day.toString()}
+                          onClick={() => {
+                            if (dayStats.tradeCount > 0 && typeof window !== 'undefined' && window.innerWidth < 768) {
+                              setSelectedDate(day)
+                              setSelectedDayTrades(dayStats.trades)
+                              setShowModal(true)
+                            }
+                          }}
                           onContextMenu={(e) => {
                             if (dayStats.tradeCount > 0) {
                               e.preventDefault()
@@ -269,9 +276,9 @@ export function CalendarView({ trades, accounts }: CalendarViewProps) {
                           className={cn('calendar-day-cell', cellClass, isSelected && 'selected')}
                           style={{
                             opacity: isCurrentMonth ? 1 : 0.35,
-                            cursor: dayStats.tradeCount > 0 ? 'context-menu' : 'default',
-                            minHeight: '5.5rem',
-                            padding: '0.5rem',
+                            cursor: dayStats.tradeCount > 0 ? 'pointer' : 'default',
+                            minHeight: '4.5rem',
+                            padding: '0.375rem 0.5rem',
                             display: 'flex',
                             flexDirection: 'column',
                             justifyContent: 'space-between'

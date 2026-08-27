@@ -253,7 +253,7 @@ export function DashboardOverview({ trades, user, accounts }: DashboardOverviewP
     <div className="scrollable-page" style={{ padding: '0 0.5rem 2.5rem 0' }}>
       <div className="dashboard-overview-fs animate-fade-in">
         {/* Stats Cards */}
-        <div className="stats-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.75rem', width: '100%' }}>
+        <div className="stats-grid">
         {statCards.map((card) => (
           <div
             key={card.title}
@@ -441,7 +441,7 @@ export function DashboardOverview({ trades, user, accounts }: DashboardOverviewP
           </div>
 
           {/* 4 Summary Mini-Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(13rem, 1fr))', gap: '0.75rem' }}>
+          <div className="monthly-metrics-kpi-grid">
             {/* Total Monthly PnL */}
             <div style={{ background: 'var(--surface-2)', padding: '0.875rem 1rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
               <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>

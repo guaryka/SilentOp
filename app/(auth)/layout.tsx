@@ -16,12 +16,17 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
   return (
     <div
-      className="relative flex items-center justify-center overflow-hidden"
       style={{
-        minHeight: '100vh',
+        minHeight: '100dvh',
+        width: '100%',
         backgroundColor: 'var(--background)',
         color: 'var(--text)',
-        transition: 'background-color 0.2s ease, color 0.2s ease'
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        position: 'relative',
+        padding: '1rem',
+        overflowX: 'hidden'
       }}
     >
       {/* Top Right Quick Controls: Language & Theme */}
@@ -82,49 +87,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         )}
       </div>
 
-      {/* Animated background orbs adapting to theme colors */}
-      <div className="absolute overflow-hidden" style={{ inset: 0, pointerEvents: 'none' }}>
-        <div
-          className="absolute animate-pulse-glow"
-          style={{
-            top: '-10rem',
-            left: '-10rem',
-            width: '28rem',
-            height: '28rem',
-            borderRadius: '50%',
-            opacity: 0.12,
-            filter: 'blur(72px)',
-            background: 'radial-gradient(circle, var(--primary), transparent)'
-          }}
-        />
-        <div
-          className="absolute animate-pulse-glow"
-          style={{
-            bottom: '-10rem',
-            right: '-10rem',
-            width: '28rem',
-            height: '28rem',
-            borderRadius: '50%',
-            opacity: 0.12,
-            filter: 'blur(72px)',
-            background: 'radial-gradient(circle, var(--primary-light), transparent)',
-            animationDelay: '1s'
-          }}
-        />
-      </div>
-
-      {/* Subtle Grid pattern adapting to theme */}
-      <div
-        className="absolute"
-        style={{
-          inset: 0,
-          opacity: 0.04,
-          backgroundImage: `linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px)`,
-          backgroundSize: '40px 40px',
-        }}
-      />
-
-      <div className="relative flex justify-center w-full" style={{ zIndex: 10, padding: '0 1rem' }}>
+      <div className="relative flex justify-center w-full" style={{ zIndex: 10 }}>
         {children}
       </div>
     </div>

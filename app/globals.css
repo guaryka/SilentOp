@@ -382,13 +382,13 @@ body {
   width: 100%;
   border-radius: 0.375rem; /* rounded-md */
   padding: 0.75rem 1rem;
-  font-size: 0.875rem;
+  font-size: 16px; /* Critical: 16px prevents iOS Safari auto-zoom viewport crash */
   outline: none;
   color: var(--text);
   caret-color: var(--primary);
   border: 1px solid var(--border);
   background-color: var(--surface-2);
-  transition: all 0.2s;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .form-input.has-icon {
   padding-left: 2.5rem !important;
@@ -677,17 +677,18 @@ body {
   background-color: var(--surface-2);
 }
 
-/* ====================================================
-   Header & Page Layout Styles
-   ==================================================== */
 .header {
+  position: relative;
   width: 100%;
-  display: flex;
-  justify-content: center;
+  padding: 0.75rem 1.5rem;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   flex-shrink: 0;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
+  gap: 0.75rem;
+  box-sizing: border-box;
 }
 
 .header-inner {
@@ -754,7 +755,9 @@ body {
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  justify-self: end;
 }
 
 .bell-btn {
@@ -1890,6 +1893,152 @@ select.input-field:hover {
   height: 1rem;
   flex-shrink: 0;
   margin-left: 0.5rem;
+}
+
+/* ====================================================
+   Mobile & Tablet Responsive Navigation & Layout
+   ==================================================== */
+.header-left {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  flex-shrink: 0;
+}
+
+.desktop-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  justify-self: center;
+}
+
+.mobile-bottom-nav {
+  display: none;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.monthly-metrics-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.header-account-select {
+  width: 13rem;
+  min-width: 11rem;
+  max-width: 16rem;
+  flex-shrink: 0;
+}
+
+@media (max-width: 1100px) and (min-width: 881px) {
+  .top-nav-btn {
+    padding: 0.35rem 0.5rem !important;
+    font-size: 0.8125rem !important;
+    gap: 0.25rem !important;
+  }
+  .header-account-select {
+    width: 11.5rem !important;
+    min-width: 10rem !important;
+  }
+  .user-name {
+    display: none !important;
+  }
+}
+
+@media (max-width: 880px) {
+  .header {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    padding: 0.625rem 0.875rem !important;
+  }
+  
+  .desktop-nav {
+    display: none !important;
+  }
+  
+  .mobile-bottom-nav {
+    display: flex !important;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 3.75rem;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    z-index: 50;
+    align-items: center;
+    justify-content: space-around;
+    padding: 0 0.5rem;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+  }
+  
+  .mobile-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    flex: 1;
+    height: 100%;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    transition: color 0.15s ease;
+  }
+  
+  .mobile-nav-item-active {
+    color: var(--primary) !important;
+    font-weight: 700 !important;
+  }
+  
+  .dashboard-content-scroll {
+    padding: 0.75rem 0.625rem 4.75rem 0.625rem !important;
+  }
+  
+  .dashboard-grid-fs {
+    grid-template-columns: 1fr !important;
+    gap: 1rem !important;
+  }
+  
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 0.5rem !important;
+  }
+  
+  .monthly-metrics-kpi-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 0.5rem !important;
+  }
+  
+  .card {
+    padding: 1rem !important;
+  }
+  
+  .user-name {
+    display: none !important;
+  }
+  
+  .header-account-select {
+    width: auto !important;
+    min-width: 9.5rem !important;
+    max-width: 14rem !important;
+  }
+
+  .calendar-days-container {
+    overflow-x: auto;
+  }
 }
 
 

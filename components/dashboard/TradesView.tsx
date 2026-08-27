@@ -126,7 +126,7 @@ export function TradesView({ initialTrades, accounts }: { initialTrades: Trade[]
       <div className="dashboard-overview-fs animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', height: 'auto' }}>
 
         {/* Stats Grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(14rem, 1fr))', gap: '1rem' }}>
+        <div className="stats-grid">
           {/* Net Profit */}
           <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1.25rem' }}>
             <div
