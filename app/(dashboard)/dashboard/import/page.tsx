@@ -15,7 +15,6 @@ import {
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'
-import { ManageAccounts } from '@/components/dashboard/ManageAccounts'
 import { Select } from '@/components/ui/select'
 import { useTranslation } from '@/lib/i18n/LanguageContext'
 
@@ -37,8 +36,6 @@ export default function ImportPage() {
   const [importing, setImporting] = useState(false)
   const [dragActive, setDragActive] = useState(false)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
-  
-  const [manageAccountsOpen, setManageAccountsOpen] = useState(false)
   
   // Feedback Messages
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
@@ -99,7 +96,7 @@ export default function ImportPage() {
         setSuccessMsg(null)
         setErrorMsg(null)
       } else {
-        setErrorMsg(locale === 'en' ? 'Please upload a valid CSV or Excel file.' : 'Vui lòng tải lên tệp CSV hoặc Excel hợp lệ.')
+        setErrorMsg(t('import.dropzone.invalidFile'))
       }
     }
   }
@@ -112,7 +109,7 @@ export default function ImportPage() {
         setSuccessMsg(null)
         setErrorMsg(null)
       } else {
-        setErrorMsg(locale === 'en' ? 'Please upload a valid CSV or Excel file.' : 'Vui lòng tải lên tệp CSV hoặc Excel hợp lệ.')
+        setErrorMsg(t('import.dropzone.invalidFile'))
       }
     }
   }
@@ -181,7 +178,7 @@ export default function ImportPage() {
   // Common process logic for both CSV and XLSX rows
   const processRows = async (rows: any[][]) => {
     if (rows.length <= 1) {
-      setErrorMsg(locale === 'en' ? 'The file is empty or has no trade data.' : 'Tệp trống hoặc không chứa dữ liệu giao dịch.')
+      setErrorMsg(t('import.errors.fileEmpty'))
       setImporting(false)
       return
     }
@@ -376,7 +373,7 @@ export default function ImportPage() {
       }
 
       if (parsedTrades.length === 0) {
-        setErrorMsg(locale === 'en' ? 'Could not parse any valid trades. Check headers and data rows.' : 'Không thể phân tích lệnh hợp lệ nào. Vui lòng kiểm tra tiêu đề và dòng dữ liệu.')
+        setErrorMsg(t('import.errors.noValidTrades'))
         setImporting(false)
         return
       }
@@ -413,9 +410,7 @@ export default function ImportPage() {
                 : acc
             )
           )
-          balanceUpdatedText = locale === 'en' 
-            ? ` (Successfully updated account starting balance to $${detectedBalance.toLocaleString()})`
-            : ` (Cập nhật số dư ban đầu tài khoản thành $${detectedBalance.toLocaleString()})`
+          balanceUpdatedText = t('import.errors.balanceUpdated', { balance: `$${detectedBalance.toLocaleString()}` })
         }
       }
 
@@ -424,7 +419,7 @@ export default function ImportPage() {
       if (fileInputRef.current) fileInputRef.current.value = ''
     } catch (err: any) {
       console.error('Import error:', err.message)
-      setErrorMsg(locale === 'en' ? `Failed to save trades: ${err.message}` : `Lưu lịch sử giao dịch thất bại: ${err.message}`)
+      setErrorMsg(t('import.errors.saveTradesFailed', { error: err.message }))
     } finally {
       setImporting(false)
     }
@@ -448,7 +443,7 @@ export default function ImportPage() {
           await processRows(results.data as any[][])
         },
         error: (error) => {
-          setErrorMsg(locale === 'en' ? `Failed to parse CSV: ${error.message}` : `Lỗi phân tích CSV: ${error.message}`)
+          setErrorMsg(t('import.errors.parseCsvFailed', { error: error.message }))
           setImporting(false)
         }
       })
@@ -460,7 +455,7 @@ export default function ImportPage() {
         try {
           const data = e.target?.result
           if (!data) {
-            setErrorMsg(locale === 'en' ? 'Could not read file data.' : 'Không thể đọc dữ liệu tệp.')
+            setErrorMsg(t('import.errors.fileReadFailed'))
             setImporting(false)
             return
           }
@@ -470,12 +465,12 @@ export default function ImportPage() {
           const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1 }) as any[][]
           await processRows(rows)
         } catch (error: any) {
-          setErrorMsg(locale === 'en' ? `Failed to parse Excel file: ${error.message}` : `Lỗi phân tích tệp Excel: ${error.message}`)
+          setErrorMsg(t('import.errors.parseExcelFailed', { error: error.message }))
           setImporting(false)
         }
       }
       reader.onerror = () => {
-        setErrorMsg(locale === 'en' ? 'File read error.' : 'Lỗi đọc tệp.')
+        setErrorMsg(t('import.errors.fileReadError'))
         setImporting(false)
       }
       reader.readAsArrayBuffer(selectedFile)
@@ -508,7 +503,7 @@ export default function ImportPage() {
         setSuccessMsg(t('common.accounts.createSuccess', { name: data.name }))
       }
     } catch (e: any) {
-      setErrorMsg(locale === 'en' ? `Failed to create account: ${e.message}` : `Tạo tài khoản thất bại: ${e.message}`)
+      setErrorMsg(t('import.errors.createAccountFailed', { error: e.message }))
     } finally {
       setCreatingAccount(false)
     }
@@ -558,8 +553,8 @@ export default function ImportPage() {
                   ]}
                   style={{ flex: 1 }}
                 />
-                <button
-                  onClick={() => setManageAccountsOpen(true)}
+                <Link
+                  href="/dashboard/settings"
                   style={{
                     background: 'var(--surface-2)',
                     border: '1px solid var(--border)',
@@ -572,20 +567,14 @@ export default function ImportPage() {
                     cursor: 'pointer',
                     color: 'var(--text-secondary)',
                     flexShrink: 0,
+                    textDecoration: 'none'
                   }}
                   title={t('import.card.btnManageAccounts')}
                 >
                   <Settings style={{ width: '1rem', height: '1rem' }} />
-                </button>
+                </Link>
               </div>
             </div>
-
-            <ManageAccounts
-              open={manageAccountsOpen}
-              onClose={() => setManageAccountsOpen(false)}
-              accounts={accounts}
-              onAccountsChanged={() => { window.location.reload() }}
-            />
 
             {/* Create Account Inputs */}
             {showCreateAccount && (
@@ -593,34 +582,30 @@ export default function ImportPage() {
                 <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-secondary)' }}>
                   {t('import.form.createAccountTitle')}
                 </span>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                  <input
-                    type="text"
-                    placeholder={t('import.form.accountNamePlaceholder')}
-                    value={newAccountName}
-                    onChange={(e) => setNewAccountName(e.target.value)}
-                    className="input-field"
-                  />
-                  <input
-                    type="number"
-                    placeholder={t('import.form.startingBalancePlaceholder')}
-                    value={newAccountStartingBalance}
-                    onChange={(e) => setNewAccountStartingBalance(parseFloat(e.target.value) || 0)}
-                    className="input-field"
-                  />
-                  <Select
-                    value={newAccountPlatform}
-                    onChange={(val) => setNewAccountPlatform(val as any)}
-                    options={[
-                      { value: 'csv', label: t('common.platforms.csv') },
-                      { value: 'mt5', label: t('common.platforms.mt5') },
-                      { value: 'topstep', label: t('common.platforms.topstep') },
-                      { value: 'the5er_mt5', label: t('common.platforms.the5er_mt5') },
-                      { value: 'other', label: t('common.platforms.other') }
-                    ]}
-                  />
-                  <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '0.25rem' }}>
+                <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                  <div style={{ flex: 2, minWidth: '150px' }}>
+                    <input
+                      type="text"
+                      className="input-field"
+                      placeholder={t('import.form.accountNamePlaceholder')}
+                      value={newAccountName}
+                      onChange={(e) => setNewAccountName(e.target.value)}
+                      style={{ fontSize: '0.8125rem', padding: '0.375rem 0.625rem' }}
+                    />
+                  </div>
+                  <div style={{ flex: 1, minWidth: '100px' }}>
+                    <input
+                      type="number"
+                      className="input-field"
+                      placeholder={t('import.form.startingBalancePlaceholder')}
+                      value={newAccountStartingBalance}
+                      onChange={(e) => setNewAccountStartingBalance(Number(e.target.value))}
+                      style={{ fontSize: '0.8125rem', padding: '0.375rem 0.625rem' }}
+                    />
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                     <button
+                      type="button"
                       onClick={() => setShowCreateAccount(false)}
                       className="btn-secondary"
                       style={{ padding: '0.25rem 0.75rem', height: '2rem', fontSize: '0.75rem' }}
@@ -639,7 +624,7 @@ export default function ImportPage() {
                         width: 'auto'
                       }}
                     >
-                      {creatingAccount ? (locale === 'en' ? 'Creating...' : 'Đang tạo...') : t('import.form.btnCreate')}
+                      {creatingAccount ? t('import.form.creating') : t('import.form.btnCreate')}
                     </button>
                   </div>
                 </div>
@@ -698,15 +683,14 @@ export default function ImportPage() {
                 <div>
                   <p style={{ fontWeight: 600 }}>{successMsg}</p>
                   <p style={{ marginTop: '0.25rem', fontSize: '0.75rem', opacity: 0.9 }}>
-                    {locale === 'en' ? (
-                      <>
-                        Go to the <Link href="/dashboard/calendar" style={{ color: 'var(--primary)', textDecoration: 'underline', fontWeight: 700 }}>Trading Calendar</Link> or <Link href="/dashboard" style={{ color: 'var(--primary)', textDecoration: 'underline', fontWeight: 700 }}>Overview</Link> to analyze them!
-                      </>
-                    ) : (
-                      <>
-                        Đi tới <Link href="/dashboard/calendar" style={{ color: 'var(--primary)', textDecoration: 'underline', fontWeight: 700 }}>Lịch Giao Dịch</Link> hoặc <Link href="/dashboard" style={{ color: 'var(--primary)', textDecoration: 'underline', fontWeight: 700 }}>Tổng quan</Link> để phân tích chúng!
-                      </>
-                    )}
+                    <span
+                      dangerouslySetInnerHTML={{
+                        __html: t('import.dropzone.successLinks', {
+                          calendarLink: `<a href="/dashboard/calendar" style="color: var(--primary); text-decoration: underline; font-weight: 700;">${t('import.dropzone.calendarLink')}</a>`,
+                          overviewLink: `<a href="/dashboard" style="color: var(--primary); text-decoration: underline; font-weight: 700;">${t('import.dropzone.overviewLink')}</a>`
+                        })
+                      }}
+                    />
                   </p>
                 </div>
               </div>
@@ -734,7 +718,7 @@ export default function ImportPage() {
                 {importing ? (
                   <>
                     <RefreshCw style={{ width: '1rem', height: '1rem', animation: 'spin-slow 1s linear infinite' }} />
-                    {locale === 'en' ? 'Importing...' : 'Đang nhập...'}
+                    {t('import.dropzone.importingStatus')}
                   </>
                 ) : (
                   t('import.dropzone.btnVerify')
@@ -746,12 +730,10 @@ export default function ImportPage() {
               <Info className="shrink-0" style={{ width: '1rem', height: '1rem', marginTop: '2px' }} />
               <div>
                 <p className="font-semibold" style={{ marginBottom: '0.25rem' }}>
-                  {locale === 'en' ? 'MT4/MT5 Compatibility' : 'Tương thích MT4/MT5'}
+                  {t('import.compatibility.title')}
                 </p>
                 <p style={{ lineHeight: 1.4 }}>
-                  {locale === 'en' 
-                    ? 'We fully support direct CSV/Excel (.xlsx, .xls) exports from MetaTrader account history, including mappings for Tickets, Open/Close dates (with dots/spaces), Lots, and multi-price columns.' 
-                    : 'Chúng tôi hỗ trợ đầy đủ xuất tệp CSV/Excel (.xlsx, .xls) trực tiếp từ lịch sử tài khoản MetaTrader, bao gồm ánh xạ cho các cột Vé (Ticket), Ngày Mở/Đóng (với dấu chấm/khoảng trắng), Lots và nhiều cột giá.'}
+                  {t('import.compatibility.desc')}
                 </p>
               </div>
             </div>

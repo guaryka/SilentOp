@@ -2,43 +2,32 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { motion, AnimatePresence } from 'framer-motion'
-import { Eye, EyeOff, Mail, Lock, User, AlertCircle, CheckCircle } from 'lucide-react'
+import { Eye, EyeOff, Mail, Lock, AlertCircle } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/lib/i18n/LanguageContext'
 
 interface AuthFormProps {
-  defaultTab: 'login' | 'register'
+  defaultTab?: 'login' | 'register'
 }
 
-export function AuthForm({ defaultTab }: AuthFormProps) {
-  const router = useRouter()
+export function AuthForm({ defaultTab = 'login' }: AuthFormProps) {
   const supabase = createClient()
   const { locale, t } = useTranslation()
-  const [tab, setTab] = useState<'login' | 'register'>(defaultTab)
 
   // Form states
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [displayName, setDisplayName] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
-  const [agreeTerms, setAgreeTerms] = useState(false)
 
   // UI states
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [authError, setAuthError] = useState<string | null>(null)
-  const [success, setSuccess] = useState(false)
 
   // Field error states
   const [errors, setErrors] = useState<{
     email?: string
     password?: string
-    displayName?: string
-    confirmPassword?: string
-    terms?: string
   }>({})
 
   const validate = () => {
@@ -48,19 +37,6 @@ export function AuthForm({ defaultTab }: AuthFormProps) {
 
     if (!password) tempErrors.password = t('auth.validation.passwordRequired')
     else if (password.length < 6) tempErrors.password = t('auth.validation.passwordMinLength')
-
-    if (tab === 'register') {
-      if (!displayName) tempErrors.displayName = t('auth.validation.displayNameRequired')
-      else if (displayName.length < 2) tempErrors.displayName = t('auth.validation.displayNameMinLength')
-
-      if (password !== confirmPassword) {
-        tempErrors.confirmPassword = t('auth.validation.passwordMismatch')
-      }
-
-      if (!agreeTerms) {
-        tempErrors.terms = t('auth.validation.termsRequired')
-      }
-    }
 
     setErrors(tempErrors)
     return Object.keys(tempErrors).length === 0
@@ -74,40 +50,20 @@ export function AuthForm({ defaultTab }: AuthFormProps) {
     setLoading(true)
 
     try {
-      if (tab === 'login') {
-        const { error } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        })
-        if (error) throw error
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      })
+      if (error) throw error
 
-        router.push('/dashboard')
-        router.refresh()
-      } else {
-        const { error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: { display_name: displayName },
-          },
-        })
-        if (error) throw error
-        setSuccess(true)
-      }
+      const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/SilentOp'
+      window.location.href = `${basePath}/dashboard/`
     } catch (err: any) {
       console.error('Auth error:', err.message)
       setAuthError(err.message || t('auth.error.failed'))
     } finally {
       setLoading(false)
     }
-  }
-
-  const handleTabChange = (newTab: 'login' | 'register') => {
-    setTab(newTab)
-    setAuthError(null)
-    setErrors({})
-    setPassword('')
-    setConfirmPassword('')
   }
 
   return (
@@ -117,7 +73,7 @@ export function AuthForm({ defaultTab }: AuthFormProps) {
       alignItems: 'center',
       justifyContent: 'center',
       width: '100%',
-      maxWidth: '26rem',
+      maxWidth: '24rem',
       margin: '0 auto',
       padding: '2rem 1rem',
       gap: '1.5rem',
@@ -126,326 +82,139 @@ export function AuthForm({ defaultTab }: AuthFormProps) {
       {/* 1. TOP: Logo */}
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem', textAlign: 'center' }}>
         <img
-          src={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/logo.jpg`}
+          src={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/logo.png`}
           alt="SilentOp Logo"
           style={{
             width: '4.5rem',
             height: '4.5rem',
             borderRadius: '1rem',
-            boxShadow: '0 10px 25px rgba(2, 132, 199, 0.2)',
-            border: '1px solid rgba(2, 132, 199, 0.2)',
-            objectFit: 'cover'
+            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.25)',
+            border: '1px solid var(--border)',
+            objectFit: 'cover',
+            background: '#000000'
           }}
         />
-        <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0f172a', margin: 0, letterSpacing: '-0.025em' }}>
+        <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text)', margin: 0, letterSpacing: '-0.025em' }}>
           SilentOp
         </h1>
       </div>
 
       {/* 2. MIDDLE: Form Card */}
       <div 
+        className="card"
         style={{
           width: '100%',
-          padding: '2rem 1.75rem',
-          boxShadow: '0 20px 40px -15px rgba(2, 132, 199, 0.15), 0 0 1px rgba(0,0,0,0.1)',
-          border: '1px solid rgba(2, 132, 199, 0.15)',
+          padding: '1.75rem',
+          boxShadow: 'var(--shadow-md)',
+          border: '1px solid var(--border)',
           display: 'flex',
           flexDirection: 'column',
           gap: '1.25rem',
-          background: '#ffffff',
+          background: 'var(--surface)',
           borderRadius: 'var(--radius)'
         }}
       >
-        {success ? (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '1.25rem' }}>
-            <div 
-              style={{ 
-                width: '3.5rem', 
-                height: '3.5rem', 
-                borderRadius: '50%', 
-                display: 'flex', 
-                alignItems: 'center', 
-                justifyContent: 'center', 
-                background: 'var(--success-bg)',
-                color: 'var(--success)'
-              }}
-            >
-              <CheckCircle style={{ width: '1.75rem', height: '1.75rem' }} />
+        <h2 style={{ fontSize: '1.125rem', fontWeight: 700, color: 'var(--text)', margin: 0, textAlign: 'center' }}>
+          {t('auth.login.title')}
+        </h2>
+
+        <form
+          onSubmit={handleSubmit}
+          style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
+        >
+          {authError && (
+            <div className="feedback-alert feedback-alert-danger">
+              <AlertCircle style={{ width: '1rem', height: '1rem', marginTop: '2px', flexShrink: 0 }} />
+              <p>{authError}</p>
             </div>
-            <div>
-              <h2 style={{ fontSize: '1.375rem', fontWeight: 800, color: 'var(--text)', marginBottom: '0.5rem' }}>
-                {t('auth.success.title')}
-              </h2>
-              <p 
-                style={{ fontSize: '0.875rem', color: 'var(--text-muted)', lineHeight: 1.6, margin: 0 }}
-                dangerouslySetInnerHTML={{ __html: t('auth.success.desc', { email }) }}
+          )}
+
+          {/* Email */}
+          <div className="form-group">
+            <label className="form-label">{t('auth.fields.email')}</label>
+            <div className="input-container">
+              <Mail className="input-icon-left" />
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className={cn('form-input has-icon', errors.email && 'has-error')}
+                autoComplete="email"
               />
             </div>
-            <button
-              onClick={() => {
-                setSuccess(false)
-                handleTabChange('login')
-              }}
-              style={{
-                width: '100%',
-                padding: '0.75rem',
-                fontSize: '0.875rem',
-                fontWeight: 600,
-                background: 'linear-gradient(135deg, #0284c7, #38bdf8)',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: 'var(--radius-sm)',
-                cursor: 'pointer',
-                boxShadow: '0 4px 16px rgba(2, 132, 199, 0.35)'
-              }}
-            >
-              {t('auth.success.backToLogin')}
-            </button>
+            {errors.email && <p className="form-error-msg">{errors.email}</p>}
           </div>
-        ) : (
-          <>
-            {/* Sliding Pill Tab Selector */}
-            <div 
-              style={{ 
-                display: 'flex', 
-                background: '#f1f5f9', 
-                padding: '0.25rem', 
-                borderRadius: 'var(--radius-sm)', 
-                position: 'relative',
-                border: '1px solid #e2e8f0'
-              }}
-            >
+
+          {/* Password */}
+          <div className="form-group">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+              <label className="form-label">{t('auth.fields.password')}</label>
+              <a
+                href={`${process.env.NEXT_PUBLIC_BASE_PATH || '/SilentOp'}/forgot-password/`}
+                className="auth-toggle-btn"
+                style={{ fontSize: '0.75rem', color: 'var(--primary-light)', fontWeight: 600, textDecoration: 'none' }}
+              >
+                {t('auth.fields.forgotPassword')}
+              </a>
+            </div>
+            <div className="input-container">
+              <Lock className="input-icon-left" />
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className={cn('form-input has-icon', errors.password && 'has-error')}
+                style={{ paddingRight: '2.5rem' }}
+                autoComplete="current-password"
+              />
               <button
                 type="button"
-                onClick={() => handleTabChange('login')}
-                style={{
-                  flex: 1,
-                  padding: '0.5rem',
-                  fontSize: '0.875rem',
-                  fontWeight: 600,
-                  color: tab === 'login' ? '#ffffff' : '#64748b',
-                  background: 'transparent',
-                  border: 'none',
-                  cursor: 'pointer',
-                  zIndex: 2,
-                  position: 'relative',
-                  transition: 'color 0.2s'
-                }}
+                onClick={() => setShowPassword(v => !v)}
+                className="input-icon-right"
               >
-                {t('auth.login.title')}
-                {tab === 'login' && (
-                  <motion.div
-                    layoutId="auth-tab-pill"
-                    style={{
-                      position: 'absolute',
-                      inset: 0,
-                      background: 'linear-gradient(135deg, #0284c7, #38bdf8)',
-                      borderRadius: 'calc(var(--radius-sm) - 2px)',
-                      zIndex: -1,
-                      boxShadow: '0 2px 8px rgba(2, 132, 199, 0.4)'
-                    }}
-                  />
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => handleTabChange('register')}
-                style={{
-                  flex: 1,
-                  padding: '0.5rem',
-                  fontSize: '0.875rem',
-                  fontWeight: 600,
-                  color: tab === 'register' ? '#ffffff' : '#64748b',
-                  background: 'transparent',
-                  border: 'none',
-                  cursor: 'pointer',
-                  zIndex: 2,
-                  position: 'relative',
-                  transition: 'color 0.2s'
-                }}
-              >
-                {t('auth.register.title')}
-                {tab === 'register' && (
-                  <motion.div
-                    layoutId="auth-tab-pill"
-                    style={{
-                      position: 'absolute',
-                      inset: 0,
-                      background: 'linear-gradient(135deg, #0284c7, #38bdf8)',
-                      borderRadius: 'calc(var(--radius-sm) - 2px)',
-                      zIndex: -1,
-                      boxShadow: '0 2px 8px rgba(2, 132, 199, 0.4)'
-                    }}
-                  />
-                )}
+                {showPassword ? <EyeOff style={{ width: '1rem', height: '1rem' }} /> : <Eye style={{ width: '1rem', height: '1rem' }} />}
               </button>
             </div>
+            {errors.password && <p className="form-error-msg">{errors.password}</p>}
+          </div>
 
-            {/* Form */}
-            <AnimatePresence mode="wait">
-              <motion.form
-                key={tab}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.15 }}
-                onSubmit={handleSubmit}
-                style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
-              >
-                {authError && (
-                  <div className="feedback-alert feedback-alert-danger">
-                    <AlertCircle style={{ width: '1rem', height: '1rem', marginTop: '2px', flexShrink: 0 }} />
-                    <p>{authError}</p>
-                  </div>
-                )}
-
-                {/* Display Name (Register only) */}
-                {tab === 'register' && (
-                  <div className="form-group">
-                    <label className="form-label">{t('auth.fields.displayName')}</label>
-                    <div className="input-container">
-                      <User className="input-icon-left" />
-                      <input
-                        type="text"
-                        value={displayName}
-                        onChange={(e) => setDisplayName(e.target.value)}
-                        placeholder={t('auth.fields.displayNamePlaceholder')}
-                        className={cn('form-input has-icon', errors.displayName && 'has-error')}
-                      />
-                    </div>
-                    {errors.displayName && <p className="form-error-msg">{errors.displayName}</p>}
-                  </div>
-                )}
-
-                {/* Email */}
-                <div className="form-group">
-                  <label className="form-label">{t('auth.fields.email')}</label>
-                  <div className="input-container">
-                    <Mail className="input-icon-left" />
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder={t('auth.fields.emailPlaceholder')}
-                      className={cn('form-input has-icon', errors.email && 'has-error')}
-                    />
-                  </div>
-                  {errors.email && <p className="form-error-msg">{errors.email}</p>}
-                </div>
-
-                {/* Password */}
-                <div className="form-group">
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                    <label className="form-label">{t('auth.fields.password')}</label>
-                    {tab === 'login' && (
-                      <Link
-                        href="/forgot-password"
-                        className="auth-toggle-btn"
-                        style={{ fontSize: '0.75rem', color: 'var(--primary-light)', fontWeight: 600 }}
-                      >
-                        {t('auth.fields.forgotPassword')}
-                      </Link>
-                    )}
-                  </div>
-                  <div className="input-container">
-                    <Lock className="input-icon-left" />
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder={t('auth.fields.passwordPlaceholder')}
-                      className={cn('form-input has-icon', errors.password && 'has-error')}
-                      style={{ paddingRight: '2.5rem' }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(v => !v)}
-                      className="input-icon-right"
-                    >
-                      {showPassword ? <EyeOff style={{ width: '1rem', height: '1rem' }} /> : <Eye style={{ width: '1rem', height: '1rem' }} />}
-                    </button>
-                  </div>
-                  {errors.password && <p className="form-error-msg">{errors.password}</p>}
-                </div>
-
-                {/* Confirm Password (Register only) */}
-                {tab === 'register' && (
-                  <div className="form-group">
-                    <label className="form-label">{t('auth.fields.confirmPassword')}</label>
-                    <div className="input-container">
-                      <Lock className="input-icon-left" />
-                      <input
-                        type={showPassword ? 'text' : 'password'}
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        placeholder={t('auth.fields.passwordPlaceholder')}
-                        className={cn('form-input has-icon', errors.confirmPassword && 'has-error')}
-                      />
-                    </div>
-                    {errors.confirmPassword && <p className="form-error-msg">{errors.confirmPassword}</p>}
-                  </div>
-                )}
-
-                {/* Terms & Conditions Checkbox (Register only) */}
-                {tab === 'register' && (
-                  <div className="form-checkbox-group">
-                    <input
-                      type="checkbox"
-                      id="terms"
-                      checked={agreeTerms}
-                      onChange={(e) => setAgreeTerms(e.target.checked)}
-                      className="form-checkbox"
-                    />
-                    <label htmlFor="terms" className="form-checkbox-label">
-                      {t('auth.fields.agreeTerms')}{' '}
-                      <Link href="/terms" className="form-checkbox-link" style={{ color: 'var(--primary-light)' }}>
-                        {t('auth.fields.termsAndConditions')}
-                      </Link>
-                    </label>
-                    {errors.terms && <p className="form-error-msg" style={{ display: 'block' }}>{errors.terms}</p>}
-                  </div>
-                )}
-
-                {/* Submit button */}
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="btn-primary"
-                  style={{
-                    marginTop: '0.5rem',
-                    background: 'linear-gradient(135deg, #0284c7, #38bdf8)',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: 'var(--radius-sm)',
-                    padding: '0.75rem',
-                    fontSize: '0.9375rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    boxShadow: '0 8px 24px rgba(2, 132, 199, 0.35)',
-                    transition: 'all 0.2s ease-in-out'
-                  }}
-                >
-                  {loading ? (
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
-                      <svg viewBox="0 0 24 24" fill="none" style={{ width: '1.25rem', height: '1.25rem', animation: 'spin-slow 1s linear infinite' }}>
-                        <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" style={{ opacity: 0.25 }} />
-                        <path fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" style={{ opacity: 0.75 }} />
-                      </svg>
-                      <span>{tab === 'login' ? (locale === 'en' ? 'Signing In...' : 'Đang đăng nhập...') : (locale === 'en' ? 'Creating Account...' : 'Đang đăng ký...')}</span>
-                    </div>
-                  ) : (
-                    tab === 'login' ? t('auth.login.title') : t('auth.register.title')
-                  )}
-                </button>
-              </motion.form>
-            </AnimatePresence>
-          </>
-        )}
+          {/* Submit button */}
+          <button
+            type="submit"
+            disabled={loading}
+            className="btn-primary"
+            style={{
+              marginTop: '0.5rem',
+              background: 'linear-gradient(135deg, #0284c7, #38bdf8)',
+              color: '#ffffff',
+              border: 'none',
+              borderRadius: 'var(--radius-sm)',
+              padding: '0.75rem',
+              fontSize: '0.875rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              boxShadow: '0 4px 16px rgba(2, 132, 199, 0.3)',
+              transition: 'all 0.2s ease-in-out'
+            }}
+          >
+            {loading ? (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+                <svg viewBox="0 0 24 24" fill="none" style={{ width: '1.125rem', height: '1.125rem', animation: 'spin-slow 1s linear infinite' }}>
+                  <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" style={{ opacity: 0.25 }} />
+                  <path fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" style={{ opacity: 0.75 }} />
+                </svg>
+                <span>{t('auth.actions.signingIn')}</span>
+              </div>
+            ) : (
+              t('auth.login.title')
+            )}
+          </button>
+        </form>
       </div>
 
-      {/* 3. BOTTOM: Footer Copyright / Authoright */}
+      {/* 3. BOTTOM: Footer Copyright */}
       <footer style={{ textAlign: 'center', fontSize: '0.75rem', color: 'var(--text-muted)', opacity: 0.8 }}>
-        &copy; {new Date().getFullYear()} Guaryka Ltd. All Rights Reserved.
+        {t('common.copyright', { year: new Date().getFullYear() })}
       </footer>
     </div>
   )

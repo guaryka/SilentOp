@@ -1,23 +1,26 @@
 'use client'
 
 import { usePathname, useRouter } from 'next/navigation'
-import { Bell, LogOut, ChevronDown, Sun, Moon } from 'lucide-react'
+import Link from 'next/link'
+import { LayoutDashboard, Calendar, History, LogOut, ChevronDown, Sun, Moon, User as UserIcon, Settings } from 'lucide-react'
 import { useState, useRef, useEffect } from 'react'
 import { useTheme } from 'next-themes'
 import { createClient } from '@/lib/supabase/client'
 import type { User as SupabaseUser } from '@supabase/supabase-js'
 import { useTranslation } from '@/lib/i18n/LanguageContext'
+import { cn } from '@/lib/utils'
+import { useAccount } from '@/lib/context/AccountContext'
+import { Select } from '@/components/ui/select'
 
 export function Header({ user }: { user: SupabaseUser }) {
   const pathname = usePathname()
   const router = useRouter()
   const { locale, setLocale, t } = useTranslation()
   const { theme, setTheme } = useTheme()
+  const { selectedAccountId, setSelectedAccountId, accounts, totalTradesCount } = useAccount()
   const [mounted, setMounted] = useState(false)
   const [dropdownOpen, setDropdownOpen] = useState(false)
-  const [notificationsOpen, setNotificationsOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
-  const notificationsRef = useRef<HTMLDivElement>(null)
   const supabase = createClient()
 
   useEffect(() => {
@@ -26,56 +29,130 @@ export function Header({ user }: { user: SupabaseUser }) {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setDropdownOpen(false)
       }
-      if (notificationsRef.current && !notificationsRef.current.contains(e.target as Node)) {
-        setNotificationsOpen(false)
-      }
     }
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
   const handleLogout = async () => {
-    await supabase.auth.signOut()
-    router.push('/auth')
-    router.refresh()
+    try {
+      await supabase.auth.signOut()
+    } catch (err) {
+      console.error('Sign out error:', err)
+    } finally {
+      const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/SilentOp'
+      window.location.href = `${basePath}/auth/`
+    }
   }
+
+  const cleanPath = (pathname || '').replace(/\/$/, '')
+
+  const isDashboardActive = cleanPath === '/dashboard' || cleanPath === '/SilentOp/dashboard' || cleanPath === '' || cleanPath === '/SilentOp'
+  const isCalendarActive = cleanPath.includes('/dashboard/calendar')
+  const isHistoryActive = cleanPath.includes('/dashboard/trades') || cleanPath.includes('/dashboard/history')
+  const isSettingsActive = cleanPath.includes('/dashboard/settings')
+
+  const navItems = [
+    {
+      href: '/dashboard',
+      label: t('common.nav.dashboard'),
+      icon: LayoutDashboard,
+      isActive: isDashboardActive,
+    },
+    {
+      href: '/dashboard/calendar',
+      label: t('common.nav.calendar'),
+      icon: Calendar,
+      isActive: isCalendarActive,
+    },
+    {
+      href: '/dashboard/trades',
+      label: t('common.nav.history'),
+      icon: History,
+      isActive: isHistoryActive,
+    },
+    {
+      href: '/dashboard/settings',
+      label: t('common.nav.settings'),
+      icon: Settings,
+      isActive: isSettingsActive,
+    },
+  ]
 
   const displayName = user.user_metadata?.display_name || user.email?.split('@')[0] || 'Trader'
-  const initials = displayName.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)
-
-  // Resolve page title and description dynamically
-  const getRouteKey = (path: string): string => {
-    if (path === '/dashboard') return 'overview'
-    const parts = path.split('/')
-    return parts[parts.length - 1]
-  }
-
-  const routeKey = getRouteKey(pathname)
-  
-  let pageTitle = t(`common.nav.${routeKey}`)
-  if (pageTitle === `common.nav.${routeKey}`) {
-    pageTitle = 'SilentOp'
-  }
-
-  let pageDescription = ''
-  if (routeKey === 'overview') {
-    pageDescription = t('dashboard.header.subtitle')
-  } else if (routeKey === 'calendar') {
-    pageDescription = t('calendar.header.desc')
-  } else if (routeKey === 'trades') {
-    pageDescription = t('trades.header.desc')
-  } else if (routeKey === 'import') {
-    pageDescription = t('import.header.desc')
-  }
 
   return (
-    <header className="header">
-      <div className="header-title-section">
-        <h1 className="header-title">{pageTitle}</h1>
-        {pageDescription && <p className="header-subtitle">{pageDescription}</p>}
-      </div>
+    <header className="header" style={{ position: 'relative', width: '100%', padding: '0.75rem 1.75rem', borderBottom: 'none', background: 'var(--surface)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      {/* Left: Logo & App Name */}
+      <Link
+        href="/dashboard"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.875rem',
+          textDecoration: 'none',
+          flexShrink: 0,
+          zIndex: 1
+        }}
+      >
+        <div className="sidebar-logo-box" style={{ width: '2.5rem', height: '2.5rem', borderRadius: '0.5rem', overflow: 'hidden', background: '#000000', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <img
+            src={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/logo.png`}
+            alt="SilentOp"
+            className="sidebar-logo-img"
+            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          />
+        </div>
+        <span style={{ fontSize: '1.35rem', fontWeight: 900, letterSpacing: '-0.03em', color: 'var(--text)' }}>
+          SilentOp
+        </span>
+      </Link>
 
-      <div className="header-actions">
+      {/* Center: Navigation Menu Buttons (Strictly Centered) */}
+      <nav 
+        style={{ 
+          position: 'absolute',
+          left: '50%',
+          transform: 'translateX(-50%)',
+          display: 'flex', 
+          alignItems: 'center', 
+          gap: '0.375rem',
+          zIndex: 2
+        }}
+      >
+        {navItems.map((item) => {
+          const Icon = item.icon
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn('top-nav-btn', item.isActive && 'top-nav-btn-active')}
+            >
+              <Icon style={{ width: '1rem', height: '1rem' }} />
+              <span>{item.label}</span>
+            </Link>
+          )
+        })}
+      </nav>
+
+      {/* Right: Actions */}
+      <div className="header-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', marginLeft: 'auto', zIndex: 1 }}>
+        {/* Global Trading Account Selector */}
+        <div style={{ minWidth: '10.5rem', maxWidth: '14rem' }}>
+          <Select
+            value={selectedAccountId}
+            onChange={(val) => setSelectedAccountId(val)}
+            options={[
+              { value: 'all', label: t('dashboard.filters.allAccounts', { count: totalTradesCount }) },
+              ...accounts.map((acc) => ({
+                value: acc.id,
+                label: acc.name
+              }))
+            ]}
+            style={{ height: '2.25rem', fontSize: '0.8125rem' }}
+          />
+        </div>
+
         {/* Language Switcher */}
         <button
           onClick={() => setLocale(locale === 'en' ? 'vi' : 'en')}
@@ -86,7 +163,7 @@ export function Header({ user }: { user: SupabaseUser }) {
           {locale === 'en' ? 'EN' : 'VI'}
         </button>
 
-        {/* Theme Toggle Button (Cạnh Nút Chuông Thông Báo) */}
+        {/* Theme Toggle Button */}
         {mounted && (
           <button
             onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
@@ -101,14 +178,14 @@ export function Header({ user }: { user: SupabaseUser }) {
           </button>
         )}
 
-        {/* User dropdown */}
+        {/* User dropdown with anonymous avatar icon */}
         <div className="user-menu-wrapper" ref={dropdownRef}>
           <button
             onClick={() => setDropdownOpen(v => !v)}
             className="user-menu-btn"
           >
-            <div className="user-avatar">
-              {initials}
+            <div className="user-avatar" style={{ background: 'var(--surface-3)' }}>
+              <UserIcon style={{ width: '1.125rem', height: '1.125rem', color: 'var(--text-secondary)' }} />
             </div>
             <span className="user-name">{displayName}</span>
             <ChevronDown style={{ width: '1rem', height: '1rem', color: 'var(--text-muted)' }} />
@@ -116,10 +193,6 @@ export function Header({ user }: { user: SupabaseUser }) {
 
           {dropdownOpen && (
             <div className="user-dropdown">
-              <div className="user-dropdown-info">
-                <p className="user-dropdown-name">{displayName}</p>
-                <p className="user-dropdown-email">{user.email}</p>
-              </div>
               <button
                 onClick={handleLogout}
                 className="dropdown-item dropdown-item-danger"

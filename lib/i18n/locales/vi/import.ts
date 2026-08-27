@@ -15,6 +15,7 @@ export const csvImport = {
     accountNamePlaceholder: 'Tên tài khoản (VD: MT5 cá nhân)',
     startingBalancePlaceholder: 'Số dư ban đầu (VD: 2500)',
     btnCreate: 'Tạo tài khoản',
+    creating: 'Đang tạo...',
     btnCancel: 'Hủy'
   },
   dropzone: {
@@ -23,6 +24,8 @@ export const csvImport = {
     supportText: 'Hỗ trợ CSV, XLSX, XLS',
     selectedFile: 'Tệp đã chọn:',
     importing: 'Đang nhập các lệnh giao dịch...',
+    importingStatus: 'Đang nhập...',
+    invalidFile: 'Vui lòng tải lên tệp CSV hoặc Excel hợp lệ.',
     btnImport: 'Nhập các lệnh giao dịch ({count})',
     btnVerify: 'Xác minh & Nhập',
     btnClear: 'Xóa'
@@ -53,6 +56,27 @@ export const csvImport = {
   feedback: {
     success: 'Đã nhập thành công {count} lệnh giao dịch!',
     successSub: 'Đi tới Lịch Giao Dịch hoặc Tổng quan để phân tích chúng!',
+    createAccountFailed: 'Tạo tài khoản thất bại: {message}',
+    goToCalendar: 'Lịch Giao Dịch',
+    goToOverview: 'Tổng quan',
+    successLinkPrefix: 'Đi tới',
+    successLinkOr: 'hoặc',
+    successLinkSuffix: 'để phân tích chúng!',
     error: 'Nhập lệnh thất bại. Vui lòng kiểm tra định dạng tệp.'
+  },
+  compatibility: {
+    title: 'Tương thích MT4/MT5',
+    desc: 'Chúng tôi hỗ trợ đầy đủ xuất tệp CSV/Excel (.xlsx, .xls) trực tiếp từ lịch sử tài khoản MetaTrader, bao gồm ánh xạ cho các cột Vé (Ticket), Ngày Mở/Đóng (với dấu chấm/khoảng trắng), Lots và nhiều cột giá.'
+  },
+  errors: {
+    fileEmpty: 'Tệp trống hoặc không chứa dữ liệu giao dịch.',
+    noValidTrades: 'Không thể phân tích lệnh hợp lệ nào. Vui lòng kiểm tra tiêu đề và dòng dữ liệu.',
+    balanceUpdated: ' (Đã cập nhật số dư ban đầu thành {balance})',
+    saveTradesFailed: 'Lưu lịch sử giao dịch thất bại: {error}',
+    parseCsvFailed: 'Lỗi phân tích CSV: {error}',
+    fileReadFailed: 'Không thể đọc dữ liệu tệp.',
+    parseExcelFailed: 'Lỗi phân tích tệp Excel: {error}',
+    fileReadError: 'Lỗi đọc tệp.',
+    createAccountFailed: 'Tạo tài khoản thất bại: {error}'
   }
 }

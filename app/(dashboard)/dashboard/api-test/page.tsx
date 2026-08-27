@@ -19,8 +19,10 @@ import {
 import { createClient } from '@/lib/supabase/client'
 import { TradingAccount } from '@/types/supabase'
 import { Select } from '@/components/ui/select'
+import { useTranslation } from '@/lib/i18n/LanguageContext'
 
 export default function ApiTestPage() {
+  const { t } = useTranslation()
   const supabase = createClient()
   const [userId, setUserId] = useState<string | null>(null)
   const [accessToken, setAccessToken] = useState<string>('')
@@ -240,29 +242,29 @@ export default function ApiTestPage() {
           <div>
             <h2 className="dashboard-welcome-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <Database style={{ color: '#10b981' }} />
-              Kiểm Thử Supabase REST API Explorer
+              {t('apiTest.title')}
             </h2>
             <p className="dashboard-welcome-desc">
-              Gửi HTTP request trực tiếp tới Supabase REST API Endpoint (<code>{supabaseUrl}/rest/v1/...</code>).
+              {t('apiTest.desc', { url: supabaseUrl })}
             </p>
           </div>
 
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
             <button onClick={presetGetAccounts} className="btn-secondary" style={{ fontSize: '0.75rem', padding: '0.375rem 0.75rem' }}>
               <Database style={{ width: '0.875rem', height: '0.875rem', color: '#60a5fa' }} />
-              GET /trading_accounts
+              {t('apiTest.presets.getAccounts')}
             </button>
             <button onClick={presetGetTrades} className="btn-secondary" style={{ fontSize: '0.75rem', padding: '0.375rem 0.75rem' }}>
               <Database style={{ width: '0.875rem', height: '0.875rem', color: '#a78bfa' }} />
-              GET /trades
+              {t('apiTest.presets.getTrades')}
             </button>
             <button onClick={presetPostTradeWin} className="btn-secondary" style={{ fontSize: '0.75rem', padding: '0.375rem 0.75rem' }}>
               <Sparkles style={{ width: '0.875rem', height: '0.875rem', color: '#10b981' }} />
-              + POST Lệnh Thắng
+              {t('apiTest.presets.postWin')}
             </button>
             <button onClick={presetPostTradeLoss} className="btn-secondary" style={{ fontSize: '0.75rem', padding: '0.375rem 0.75rem' }}>
               <Sparkles style={{ width: '0.875rem', height: '0.875rem', color: '#ef4444' }} />
-              + POST Lệnh Thua
+              {t('apiTest.presets.postLoss')}
             </button>
           </div>
         </div>
@@ -271,7 +273,7 @@ export default function ApiTestPage() {
         <div className="card" style={{ marginTop: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', background: 'var(--surface-2)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--primary-light)' }}>
-              🌐 Supabase Target Request URL:
+              {t('apiTest.urlBar.label')}
             </span>
             <button
               onClick={() => {
@@ -282,7 +284,7 @@ export default function ApiTestPage() {
               style={{ background: 'none', border: 'none', color: copiedUrl ? '#10b981' : 'var(--primary-light)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem', fontWeight: 600 }}
             >
               {copiedUrl ? <Check style={{ width: '0.875rem', height: '0.875rem' }} /> : <Copy style={{ width: '0.875rem', height: '0.875rem' }} />}
-              {copiedUrl ? 'Copied' : 'Copy Full URL'}
+              {copiedUrl ? t('apiTest.urlBar.copied') : t('apiTest.urlBar.copyUrl')}
             </button>
           </div>
           <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
@@ -317,21 +319,21 @@ export default function ApiTestPage() {
           {/* Left Panel: Request Parameters / Body */}
           <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             <h3 style={{ fontSize: '0.9375rem', fontWeight: 600, color: 'var(--text)', borderBottom: '1px solid var(--border)', paddingBottom: '0.5rem' }}>
-              🛠️ Request Configuration
+              {t('apiTest.config.title')}
             </h3>
 
             {/* Trading Account Selector */}
             {method !== 'GET' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
                 <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                  Gắn với Tài khoản Giao dịch (Trading Account)
+                  {t('apiTest.config.attachAccount')}
                 </label>
                 <Select
                   value={selectedAccountId}
                   onChange={(val: string) => setSelectedAccountId(val)}
                   options={accounts.map(acc => ({
                     value: acc.id,
-                    label: `${acc.name} (${acc.platform.toUpperCase()}) - ${acc.account_id || 'Không có số MT5'}`
+                    label: `${acc.name} (${acc.platform.toUpperCase()}) - ${acc.account_id || t('apiTest.config.noMt5Number')}`
                   }))}
                 />
               </div>
@@ -340,7 +342,7 @@ export default function ApiTestPage() {
             {/* Headers Display */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem', background: 'var(--surface-2)', padding: '0.75rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)' }}>
               <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--primary-light)' }}>
-                🔑 Headers Tự Động Đính Kèm:
+                {t('apiTest.headers.title')}
               </span>
               <div style={{ fontSize: '0.7rem', fontFamily: 'monospace', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                 <div><strong>apikey:</strong> {anonKey ? `${anonKey.slice(0, 10)}...` : 'N/A'}</div>
@@ -355,7 +357,7 @@ export default function ApiTestPage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                    Payload Data (Mẫu nhập hoặc RAW JSON)
+                    {t('apiTest.payload.label')}
                   </label>
                   <button
                     type="button"
@@ -367,7 +369,7 @@ export default function ApiTestPage() {
                     }}
                     style={{ background: 'none', border: 'none', color: 'var(--primary-light)', fontSize: '0.75rem', cursor: 'pointer', fontWeight: 600 }}
                   >
-                    {useRawJson ? 'Switch to Form Fields' : 'Switch to RAW JSON Editor'}
+                    {useRawJson ? t('apiTest.payload.switchForm') : t('apiTest.payload.switchRaw')}
                   </button>
                 </div>
 
@@ -464,12 +466,12 @@ export default function ApiTestPage() {
               {sending ? (
                 <>
                   <RefreshCw style={{ width: '1rem', height: '1rem', animation: 'spin-slow 1s linear infinite' }} />
-                  Đang thực thi HTTP Fetch...
+                  {t('apiTest.execute.executing')}
                 </>
               ) : (
                 <>
                   <Send style={{ width: '1rem', height: '1rem' }} />
-                  Gửi Request HTTP Fetch ({method} Supabase REST API)
+                  {t('apiTest.execute.sendBtn', { method })}
                 </>
               )}
             </button>
@@ -482,9 +484,9 @@ export default function ApiTestPage() {
               <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <h4 style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--primary-light)', margin: 0 }}>
-                    📄 Request Body Preview
+                    {t('apiTest.preview.title')}
                   </h4>
-                  <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>JSON Payload</span>
+                  <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{t('apiTest.preview.jsonPayload')}</span>
                 </div>
                 <pre style={{
                   background: 'rgba(0,0,0,0.4)',
@@ -505,7 +507,7 @@ export default function ApiTestPage() {
             <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', flex: 1 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border)', paddingBottom: '0.5rem' }}>
                 <h4 style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text)', margin: 0 }}>
-                  📡 Phản Hồi Từ Supabase REST API
+                  {t('apiTest.response.title')}
                 </h4>
                 {responseStatus && (
                   <span style={{
@@ -547,10 +549,10 @@ export default function ApiTestPage() {
                 </div>
               ) : (
                 !errorMsg && (
-                  <div style={{ textAlign: 'center', padding: '2.5rem', color: 'var(--text-muted)', fontSize: '0.8125rem' }}>
-                    <ArrowRight style={{ width: '1.5rem', height: '1.5rem', margin: '0 auto 0.5rem auto', opacity: 0.5 }} />
-                    Bấm <strong>"Gửi Request HTTP Fetch"</strong> để kiểm thử trực tiếp REST API Supabase Cloud.
-                  </div>
+                  <div 
+                    style={{ textAlign: 'center', padding: '2.5rem', color: 'var(--text-muted)', fontSize: '0.8125rem' }}
+                    dangerouslySetInnerHTML={{ __html: t('apiTest.response.placeholder') }}
+                  />
                 )
               )}
             </div>

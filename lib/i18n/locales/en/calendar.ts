@@ -18,11 +18,41 @@ export const calendar = {
     sat: 'Sat',
     weeklySummary: 'Weekly Summary'
   },
+  cell: {
+    trade: 'Trade',
+    trades: 'Trades',
+    total: 'Total',
+    avg: 'Avg'
+  },
   summary: {
     trades: '{count} trades',
     noTrades: 'No trades',
     winRate: 'Win Rate: {rate}',
     volume: 'Vol: {lots} lots'
+  },
+  details: {
+    viewDetails: 'View Details',
+    tradesForDate: 'Trades for {date}',
+    buy: 'Buy',
+    sell: 'Sell',
+    volume: 'Volume',
+    vol: 'Vol',
+    entry: 'Entry',
+    close: 'Close',
+    noDateSelected: 'No date selected.',
+    noDateSelectedDesc: 'Click on a day in the calendar to view details.'
+  },
+  monthlySummary: {
+    title: 'Monthly Metrics Summary',
+    desc: 'Historical calculations for {month}',
+    daysTraded: 'DAYS TRADED:',
+    avgPnL: 'AVG PNL:',
+    totalPnL: 'TOTAL PNL:',
+    winRateTag: '({rate}% Win Rate)',
+    tradedAvgPnL: 'TRADED AVG PNL:',
+    totalPnLByWeek: 'TOTAL PNL BY WEEK',
+    avgPnLByWeek: 'AVERAGE PNL BY WEEK',
+    weekNumber: 'WEEK {num}:'
   },
   controls: {
     today: 'Today',

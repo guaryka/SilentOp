@@ -83,7 +83,7 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
 
   const handleUpdate = async (id: string) => {
     if (!editName.trim()) {
-      setErrorMsg('Vui lòng nhập Tên tài khoản!')
+      setErrorMsg(t('common.accounts.nameRequired'))
       return
     }
 
@@ -101,7 +101,7 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
     if (error) {
       setErrorMsg(error.message)
     } else {
-      setSuccessMsg(t('common.accounts.updateSuccess') || 'Đã cập nhật tài khoản thành công')
+      setSuccessMsg(t('common.accounts.updateSuccess'))
       setEditId(null)
       onAccountsChanged()
     }
@@ -130,7 +130,7 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
 
   const handleCreate = async () => {
     if (!newName.trim() || !userId) {
-      setErrorMsg('Vui lòng nhập Tên tài khoản!')
+      setErrorMsg(t('common.accounts.nameRequired'))
       return
     }
 
@@ -156,7 +156,7 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
     if (error) {
       setErrorMsg(error.message)
     } else {
-      setSuccessMsg(`Đã tạo thành công ví "${newName.trim()}"!`)
+      setSuccessMsg(t('common.accounts.createWalletSuccess', { name: newName.trim() }))
       setShowCreate(false)
       setNewName('')
       setNewBalance(100000)
@@ -241,7 +241,7 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                     {t('common.accounts.manage')}
                   </h3>
                   <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: 0, marginTop: '0.125rem' }}>
-                    Quản lý danh sách Ví giao dịch và cấu hình đồng bộ EA
+                    {t('common.accounts.manageSubtitle')}
                   </p>
                 </div>
               </div>
@@ -289,7 +289,7 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                 >
                   <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <Bot style={{ width: '1.125rem', height: '1.125rem', color: 'var(--primary)' }} />
-                    📖 Hướng dẫn cấu hình kết nối Bot EA MT5
+                    {t('common.accounts.guideButton')}
                   </span>
                   {showGlobalGuide ? <ChevronUp style={{ width: '1rem', height: '1rem' }} /> : <ChevronDown style={{ width: '1rem', height: '1rem' }} />}
                 </button>
@@ -315,27 +315,29 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                   >
                     <span style={{ fontWeight: 700, color: 'var(--primary)', fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
                       <HelpCircle style={{ width: '1rem', height: '1rem' }} />
-                      Các bước cài đặt phần mềm MT5:
+                      {t('common.accounts.guideTitle')}
                     </span>
 
                     {/* Step 1 */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', lineHeight: 1.5 }}>
                       <span style={{ fontWeight: 700, color: 'var(--text)' }}>
-                        1. Mở cửa sổ Cấu hình MT5:
+                        {t('common.accounts.step1Title')}
                       </span>
-                      <span style={{ color: 'var(--text-secondary)', paddingLeft: '0.5rem' }}>
-                        Mở MT5 &rarr; Chọn <strong>Tools</strong> &rarr; <strong>Options</strong> (hoặc nhấn tổ hợp phím <code>Ctrl + O</code>) &rarr; Chuyển sang thẻ <strong>Expert Advisors</strong>.
-                      </span>
+                      <span 
+                        style={{ color: 'var(--text-secondary)', paddingLeft: '0.5rem' }}
+                        dangerouslySetInnerHTML={{ __html: t('common.accounts.step1Desc') }}
+                      />
                     </div>
 
                     {/* Step 2 */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', lineHeight: 1.5 }}>
                       <span style={{ fontWeight: 700, color: 'var(--text)' }}>
-                        2. Bật WebRequest & Thêm URL Server:
+                        {t('common.accounts.step2Title')}
                       </span>
-                      <span style={{ color: 'var(--text-secondary)', paddingLeft: '0.5rem' }}>
-                        Tích chọn ô <strong>"Allow WebRequest for listed URL:"</strong> và thêm đường dẫn URL bên dưới vào danh sách:
-                      </span>
+                      <span 
+                        style={{ color: 'var(--text-secondary)', paddingLeft: '0.5rem' }}
+                        dangerouslySetInnerHTML={{ __html: t('common.accounts.step2Desc') }}
+                      />
                       <div style={{
                         display: 'flex',
                         alignItems: 'center',
@@ -357,7 +359,7 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                             setTimeout(() => setCopiedUrl(false), 2000)
                           }}
                           style={{ background: 'var(--surface)', border: '1px solid var(--border)', color: copiedUrl ? '#10b981' : 'var(--primary)', cursor: 'pointer', padding: '0.25rem 0.5rem', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 700, flexShrink: 0 }}
-                          title="Copy URL WebRequest"
+                          title={t('common.accounts.copyUrlTooltip')}
                         >
                           {copiedUrl ? <Check style={{ width: '0.875rem', height: '0.875rem' }} /> : <Copy style={{ width: '0.875rem', height: '0.875rem' }} />}
                         </button>
@@ -367,21 +369,23 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                     {/* Step 3 */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', lineHeight: 1.5 }}>
                       <span style={{ fontWeight: 700, color: 'var(--text)' }}>
-                        3. Bật Algo Trading:
+                        {t('common.accounts.step3Title')}
                       </span>
-                      <span style={{ color: 'var(--text-secondary)', paddingLeft: '0.5rem' }}>
-                        Tích chọn <strong>"Allow Algo Trading"</strong> và đảm bảo nút <strong>Algo Trading</strong> trên thanh công cụ MT5 đang bật màu xanh 🟢.
-                      </span>
+                      <span 
+                        style={{ color: 'var(--text-secondary)', paddingLeft: '0.5rem' }}
+                        dangerouslySetInnerHTML={{ __html: t('common.accounts.step3Desc') }}
+                      />
                     </div>
 
                     {/* Step 4 */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', lineHeight: 1.5 }}>
                       <span style={{ fontWeight: 700, color: 'var(--text)' }}>
-                        4. Điền AccountId cho EA:
+                        {t('common.accounts.step4Title')}
                       </span>
-                      <span style={{ color: 'var(--text-secondary)', paddingLeft: '0.5rem' }}>
-                        Kéo EA <strong>SilentOp.mq5</strong> vào Biểu đồ MT5. Trong phần <strong>Inputs</strong>, copy mã <strong>Account ID (UID)</strong> của Ví tương ứng phía dưới và dán vào tham số <code>AccountId</code>.
-                      </span>
+                      <span 
+                        style={{ color: 'var(--text-secondary)', paddingLeft: '0.5rem' }}
+                        dangerouslySetInnerHTML={{ __html: t('common.accounts.step4Desc') }}
+                      />
                     </div>
                   </motion.div>
                 )}
@@ -446,7 +450,7 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <p style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--text)', margin: 0 }}>{acc.name}</p>
                             <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: 0, marginTop: '0.25rem' }}>
-                              The5ers MT5 &middot; Số dư ban đầu: <strong style={{ color: 'var(--primary)', fontWeight: 700 }}>{formatCurrency(Number(acc.starting_balance))}</strong>
+                              The5ers MT5 &middot; {t('common.accounts.initialBalance', { balance: formatCurrency(Number(acc.starting_balance)) })}
                             </p>
                           </div>
                           <div style={{ display: 'flex', gap: '0.375rem' }}>
@@ -480,7 +484,7 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                         }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', overflow: 'hidden' }}>
                             <Hash style={{ width: '0.875rem', height: '0.875rem', color: '#10b981', flexShrink: 0 }} />
-                            <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>Account ID (UID):</span>
+                            <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{t('common.accounts.uidLabel')}</span>
                             <code style={{ fontFamily: 'monospace', color: 'var(--primary)', background: 'var(--surface)', border: '1px solid var(--border)', padding: '0.125rem 0.5rem', borderRadius: '4px', fontWeight: 700 }}>
                               {currentAccountId}
                             </code>
@@ -493,10 +497,10 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                               setTimeout(() => setCopiedAccountId(null), 2000)
                             }}
                             style={{ background: 'var(--surface)', border: '1px solid var(--border)', color: copiedAccountId === acc.id ? '#10b981' : 'var(--primary)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem', fontWeight: 700, padding: '0.25rem 0.5rem', borderRadius: '4px' }}
-                            title="Copy Account ID để dán vào Bot MT5 hoặc Import CSV"
+                            title={t('common.accounts.copyIdTooltip')}
                           >
                             {copiedAccountId === acc.id ? <Check style={{ width: '0.875rem', height: '0.875rem' }} /> : <Copy style={{ width: '0.875rem', height: '0.875rem' }} />}
-                            {copiedAccountId === acc.id ? 'Copied' : 'Copy ID'}
+                            {copiedAccountId === acc.id ? t('common.accounts.copied') : t('common.accounts.copyId')}
                           </button>
                         </div>
                       </div>
@@ -528,11 +532,11 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
                     <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
-                      Tên Ví / Tài Khoản (* Bắt buộc)
+                      {t('common.accounts.newWalletName')}
                     </label>
                     <input
                       className="input-field"
-                      placeholder="Ví dụ: The5ers 100k Challenge, Live Account..."
+                      placeholder={t('common.accounts.newWalletPlaceholder')}
                       value={newName}
                       onChange={(e) => setNewName(e.target.value)}
                       style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', color: 'var(--text)', padding: '0.5rem 0.75rem', borderRadius: '0.375rem', fontSize: '0.875rem' }}
@@ -541,7 +545,7 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
                     <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
-                      Số dư ban đầu ($)
+                      {t('common.accounts.newWalletBalance')}
                     </label>
                     <input
                       className="input-field"
@@ -602,7 +606,7 @@ export function ManageAccounts({ open, onClose, accounts, onAccountsChanged }: M
                   }}
                 >
                   <Plus style={{ width: '1rem', height: '1rem' }} />
-                  Tạo Ví Giao Dịch Mới
+                  {t('common.accounts.createNewWalletBtn')}
                 </button>
               )}
             </div>

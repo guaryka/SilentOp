@@ -1,11 +1,11 @@
 'use client'
 
-import { Sidebar } from '@/components/layout/Sidebar'
 import { Header } from '@/components/layout/Header'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { useState, useEffect } from 'react'
 import type { User as SupabaseUser } from '@supabase/supabase-js'
+import { AccountProvider } from '@/lib/context/AccountContext'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter()
@@ -17,7 +17,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     async function checkUser() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) {
-        router.push('/auth')
+        const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/SilentOp'
+        window.location.href = `${basePath}/auth/`
       } else {
         setUser(user)
         setLoading(false)
@@ -29,7 +30,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT' || !session) {
         setUser(null)
-        router.push('/auth')
+        const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/SilentOp'
+        window.location.href = `${basePath}/auth/`
       } else if (session?.user) {
         setUser(session.user)
       }
@@ -52,14 +54,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <div className="dashboard-layout-wrapper">
-      <Sidebar />
-      <div className="dashboard-main-area">
-        <Header user={user} />
-        <main className="dashboard-content-scroll">
-          {children}
-        </main>
+    <AccountProvider userId={user.id}>
+      <div className="dashboard-layout-wrapper">
+        <div className="dashboard-main-area">
+          <Header user={user} />
+          <main className="dashboard-content-scroll">
+            <div className="dashboard-page-container">
+              {children}
+            </div>
+          </main>
+        </div>
       </div>
-    </div>
+    </AccountProvider>
   )
 }

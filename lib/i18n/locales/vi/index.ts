@@ -4,6 +4,7 @@ import { dashboard } from './dashboard'
 import { calendar } from './calendar'
 import { trades } from './trades'
 import { csvImport } from './import'
+import { apiTest } from './apiTest'
 
 export const vi = {
   common,
@@ -11,5 +12,6 @@ export const vi = {
   dashboard,
   calendar,
   trades,
-  import: csvImport
+  import: csvImport,
+  apiTest
 }

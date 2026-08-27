@@ -6,11 +6,16 @@ import { Providers } from './providers'
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: 'SilentOp — Trading Journal & Analytics',
+  title: 'SilentOp',
   description: 'Professional trading journal and analytics platform for serious traders. Connect MT5, TopStep and analyze your performance.',
   keywords: 'trading journal, trading analytics, MT5, TopStep, prop firm, trade tracking',
+  icons: {
+    icon: `${process.env.NEXT_PUBLIC_BASE_PATH || ''}/logo.png`,
+    shortcut: `${process.env.NEXT_PUBLIC_BASE_PATH || ''}/logo.png`,
+    apple: `${process.env.NEXT_PUBLIC_BASE_PATH || ''}/logo.png`,
+  },
   openGraph: {
-    title: 'SilentOp — Trading Journal & Analytics',
+    title: 'SilentOp',
     description: 'Professional trading journal and analytics platform',
     type: 'website',
   },

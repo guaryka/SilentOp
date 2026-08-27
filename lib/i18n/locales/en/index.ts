@@ -4,6 +4,7 @@ import { dashboard } from './dashboard'
 import { calendar } from './calendar'
 import { trades } from './trades'
 import { csvImport } from './import'
+import { apiTest } from './apiTest'
 
 export const en = {
   common,
@@ -11,6 +12,7 @@ export const en = {
   dashboard,
   calendar,
   trades,
-  import: csvImport
+  import: csvImport,
+  apiTest
 }
 export type TranslationType = typeof en

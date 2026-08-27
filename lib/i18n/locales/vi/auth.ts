@@ -12,7 +12,7 @@ export const auth = {
     welcomeDesc: 'Ghi lại các setup giao dịch, phát hiện thói quen xấu và xây dựng hồ sơ hiệu suất chuẩn quỹ ngay hôm nay.'
   },
   fields: {
-    email: 'Địa chỉ Email',
+    email: 'Email',
     emailPlaceholder: 'trader@example.com',
     password: 'Mật khẩu',
     passwordPlaceholder: '••••••••',
@@ -22,6 +22,19 @@ export const auth = {
     forgotPassword: 'Quên mật khẩu?',
     agreeTerms: 'Tôi đồng ý với',
     termsAndConditions: 'Điều khoản & Điều kiện'
+  },
+  actions: {
+    signingIn: 'Đang đăng nhập...',
+    creatingAccount: 'Đang đăng ký...'
+  },
+  forgotPassword: {
+    title: 'Đặt lại mật khẩu',
+    subtitle: 'Nhập email của bạn để nhận liên kết đặt lại mật khẩu',
+    emailSentTitle: 'Đã gửi email!',
+    emailSentDesc: 'Vui lòng kiểm tra hộp thư của bạn để lấy liên kết đặt lại mật khẩu.',
+    btnSend: 'Gửi liên kết đặt lại',
+    btnSending: 'Đang gửi...',
+    backToSignIn: 'Quay lại Đăng nhập'
   },
   validation: {
     emailRequired: 'Email là bắt buộc',

@@ -17,16 +17,17 @@ import { formatCurrency, formatPercent, getProfitClass } from '@/lib/utils'
 import { cn } from '@/lib/utils'
 import { Select } from '@/components/ui/select'
 import { useTranslation } from '@/lib/i18n/LanguageContext'
+import { useAccount } from '@/lib/context/AccountContext'
 
 interface TradesViewProps {
-  initialTrades: Trade[]
+  trades: Trade[]
   accounts: TradingAccount[]
 }
 
-export function TradesView({ initialTrades, accounts }: TradesViewProps) {
+export function TradesView({ initialTrades, accounts }: { initialTrades: Trade[]; accounts: TradingAccount[] }) {
   const { locale, t } = useTranslation()
+  const { selectedAccountId } = useAccount()
   const [trades] = useState<Trade[]>(initialTrades)
-  const [selectedAccountId, setSelectedAccountId] = useState('all')
   const [directionFilter, setDirectionFilter] = useState('all')
   const [searchTerm, setSearchTerm] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
@@ -204,7 +205,7 @@ export function TradesView({ initialTrades, accounts }: TradesViewProps) {
                 {stats.profitFactor === 99.9 ? '99.9+' : stats.profitFactor.toFixed(2)}
               </h3>
               <p style={{ fontSize: '0.6875rem', color: 'var(--text-muted)', margin: 0 }}>
-                {locale === 'en' ? 'Volume' : 'Khối lượng'}: {stats.totalLots.toFixed(2)} Lots
+                {t('dashboard.stats.volumeSub', { count: stats.totalLots.toFixed(2) })}
               </p>
             </div>
           </div>
@@ -249,24 +250,6 @@ export function TradesView({ initialTrades, accounts }: TradesViewProps) {
           }}
         >
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'center', flex: 1, minWidth: 0 }}>
-            {/* Account Selector */}
-            <div style={{ width: '14rem' }}>
-              <label style={{ fontSize: '0.6875rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '0.25rem' }}>
-                {t('dashboard.filters.accountFilter')}
-              </label>
-              <Select
-                value={selectedAccountId}
-                onChange={(val) => setSelectedAccountId(val)}
-                options={[
-                  { value: 'all', label: locale === 'en' ? 'All Accounts' : 'Tất cả tài khoản' },
-                  ...accounts.map((acc) => ({
-                    value: acc.id,
-                    label: acc.name
-                  }))
-                ]}
-              />
-            </div>
-
             {/* Direction Selector */}
             <div style={{ width: '8rem' }}>
               <label style={{ fontSize: '0.6875rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '0.25rem' }}>

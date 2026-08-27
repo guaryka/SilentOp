@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'SilentOp — Sign In',
+  title: 'SilentOp',
 }
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
