@@ -1013,8 +1013,10 @@ code {
 .cal-nav {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 2px;
 }
+.cal-nav .icon-btn { color: var(--text-2); }
+.cal-nav .icon-btn:hover { color: var(--text); }
 
 .month-picker { position: relative; }
 
@@ -1077,6 +1079,19 @@ code {
 .month-cell.is-current { color: var(--accent); font-weight: 700; }
 .month-cell.is-selected,
 .month-cell.is-selected:hover { background: var(--accent); color: var(--accent-fg); }
+
+.month-pop-today {
+  width: 100%;
+  height: 32px;
+  margin-top: 8px;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+  box-sizing: content-box;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.month-pop-today:hover { text-decoration: underline; }
 
 .cal-year { cursor: default; min-width: 90px; }
 .cal-year:hover { background: none; }
@@ -2180,3 +2195,68 @@ code {
   color: var(--green-text);
 }
 .export-status.is-error { color: var(--red-text); }
+
+/* =============================================
+   Dropdown menu (calendar "⋯")
+   ============================================= */
+.menu-wrap { position: relative; }
+.menu-wrap .is-open { background: var(--surface-2); }
+
+.menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 40;
+  min-width: 220px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  animation: fade-in 0.12s ease-out;
+}
+
+.menu-label {
+  padding: 6px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.menu-divider { height: 1px; margin: 6px 0; background: var(--border); }
+
+.menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  color: var(--text);
+  text-align: left;
+}
+.menu-item:hover:not(:disabled) { background: var(--surface-2); }
+.menu-item:disabled { color: var(--muted); cursor: default; }
+.menu-item.is-checked { color: var(--accent); font-weight: 600; }
+
+.menu-icon { width: 16px; display: grid; place-items: center; flex-shrink: 0; }
+.menu-icon svg { width: 15px; height: 15px; }
+.menu-text { flex: 1; }
+
+.menu-kbd {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface-2);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--muted);
+}

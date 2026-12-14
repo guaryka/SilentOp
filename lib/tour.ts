@@ -20,7 +20,7 @@ const STEPS: DriveStep[] = [
     element: '[data-tour="cal-nav"]',
     popover: {
       title: 'Move through time',
-      description: 'Step back and forward, click the title to jump to any month or year, or hit Today.',
+      description: 'Step back and forward, or click the title to jump to any month.',
       side: 'bottom',
       align: 'start',
     },
@@ -35,19 +35,11 @@ const STEPS: DriveStep[] = [
     },
   },
   {
-    element: '[data-tour="cal-export"]',
+    element: '[data-tour="cal-more"]',
     popover: {
-      title: 'Share your month',
-      description: 'Export the month or year as a clean PNG: dark or light, with or without dollar amounts.',
-      side: 'bottom',
-      align: 'end',
-    },
-  },
-  {
-    element: '[data-tour="cal-view"]',
-    popover: {
-      title: 'Month or year',
-      description: 'Switch to Year to see all twelve months at once. Stronger colour means a bigger day.',
+      title: 'More options',
+      description:
+        'Switch between Month and Year, jump to today, or export the calendar as an image. Shortcuts: ← → to move, T today, M / Y view, E export.',
       side: 'bottom',
       align: 'end',
     },

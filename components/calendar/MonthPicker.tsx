@@ -69,6 +69,15 @@ export function MonthPicker({ value, onChange }: { value: Date; onChange: (d: Da
               )
             })}
           </div>
+          <button
+            className="month-pop-today"
+            onClick={() => {
+              onChange(new Date(now.getFullYear(), now.getMonth(), 1))
+              setOpen(false)
+            }}
+          >
+            Jump to today
+          </button>
         </div>
       )}
     </div>

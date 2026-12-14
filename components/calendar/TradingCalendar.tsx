@@ -16,10 +16,11 @@ import {
   startOfYear,
 } from 'date-fns'
 import Link from 'next/link'
-import { ChevronLeft, ChevronRight, ImageDown } from 'lucide-react'
+import { CalendarCheck, ChevronLeft, ChevronRight, ImageDown, MoreHorizontal } from 'lucide-react'
 import { useAccount } from '@/lib/context/AccountContext'
 import { dayKey, groupByDay, summarize, type DayStats, type PeriodStats } from '@/lib/calendar'
 import { Select } from '@/components/ui/select'
+import { Menu } from '@/components/ui/Menu'
 import { cn, formatPnL, formatPnLCompact, pnlClass } from '@/lib/utils'
 import { DayDrawer } from './DayDrawer'
 import { ExportDialog } from './ExportDialog'
@@ -65,13 +66,35 @@ export function TradingCalendar() {
   const step = (n: number) => setMonth((m) => (view === 'month' ? addMonths(m, n) : addYears(m, n)))
   const now = new Date()
   const isCurrent = view === 'month' ? isSameMonth(month, now) : month.getFullYear() === now.getFullYear()
+  const goToday = () => setMonth(startOfMonth(new Date()))
+
+  // Keyboard: ← → step, T today, M / Y switch view, E export. Ignored while typing or a dialog is open.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || exporting || selectedDay) return
+      const t = e.target as HTMLElement | null
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
+      if (document.querySelector('.driver-active, .modal-backdrop')) return
+      const k = e.key.toLowerCase()
+      if (e.key === 'ArrowLeft') step(-1)
+      else if (e.key === 'ArrowRight') step(1)
+      else if (k === 't') goToday()
+      else if (k === 'm') setView('month')
+      else if (k === 'y') setView('year')
+      else if (k === 'e' && !loading) setExporting(true)
+      else return
+      e.preventDefault()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
 
   return (
     <div className="cal-page">
       {/* Toolbar */}
       <div className="cal-toolbar">
         <div className="cal-nav" data-tour="cal-nav">
-          <button className="btn btn-outline icon-btn" onClick={() => step(-1)} aria-label={`Previous ${view}`}>
+          <button className="btn btn-ghost icon-btn" onClick={() => step(-1)} aria-label={`Previous ${view}`} title="Previous (←)">
             <ChevronLeft />
           </button>
           {view === 'month' ? (
@@ -79,50 +102,36 @@ export function TradingCalendar() {
           ) : (
             <h1 className="cal-month cal-year">{format(month, 'yyyy')}</h1>
           )}
-          <button className="btn btn-outline icon-btn" onClick={() => step(1)} aria-label={`Next ${view}`}>
+          <button className="btn btn-ghost icon-btn" onClick={() => step(1)} aria-label={`Next ${view}`} title="Next (→)">
             <ChevronRight />
-          </button>
-          <button className="btn btn-outline" onClick={() => setMonth(startOfMonth(now))} disabled={isCurrent}>
-            Today
           </button>
         </div>
 
         <div className="cal-toolbar-right">
-        {accounts.length > 0 && (
-          <div className="cal-account" data-tour="account-select">
-            <Select
-              aria-label="Trading account"
-              value={selectedAccountId}
-              onChange={setSelectedAccountId}
-              options={accounts.map((a) => ({ value: a.id, label: a.status === 'active' ? a.name : `${a.name} · Closed` }))}
-            />
-          </div>
-        )}
+          {accounts.length > 0 && (
+            <div className="cal-account" data-tour="account-select">
+              <Select
+                aria-label="Trading account"
+                value={selectedAccountId}
+                onChange={setSelectedAccountId}
+                options={accounts.map((a) => ({ value: a.id, label: a.status === 'active' ? a.name : `${a.name} · Closed` }))}
+              />
+            </div>
+          )}
 
-        <button
-          className="btn btn-outline icon-btn"
-          onClick={() => setExporting(true)}
-          disabled={loading}
-          aria-label="Export as image"
-          title="Export as image"
-          data-tour="cal-export"
-        >
-          <ImageDown />
-        </button>
-
-        <div className="segmented" data-tour="cal-view" role="tablist" aria-label="Calendar view">
-          {(['month', 'year'] as const).map((v) => (
-            <button
-              key={v}
-              role="tab"
-              aria-selected={view === v}
-              className={cn(view === v && 'seg-active')}
-              onClick={() => setView(v)}
-            >
-              {v === 'month' ? 'Month' : 'Year'}
-            </button>
-          ))}
-        </div>
+          <Menu
+            label="Calendar options"
+            trigger={<MoreHorizontal />}
+            data-tour="cal-more"
+            items={[
+              { type: 'label', label: 'View' },
+              { label: 'Month', hint: 'M', checked: view === 'month', onSelect: () => setView('month') },
+              { label: 'Year', hint: 'Y', checked: view === 'year', onSelect: () => setView('year') },
+              { type: 'divider' },
+              { label: 'Go to today', icon: <CalendarCheck />, hint: 'T', disabled: isCurrent, onSelect: goToday },
+              { label: 'Export as image', icon: <ImageDown />, hint: 'E', disabled: loading, onSelect: () => setExporting(true) },
+            ]}
+          />
         </div>
       </div>
 
