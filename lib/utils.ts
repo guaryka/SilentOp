@@ -4,44 +4,38 @@ export function cn(...inputs: ClassValue[]) {
   return clsx(inputs)
 }
 
-export function formatCurrency(value: number, currency = 'USD'): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value)
+const currency = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+
+/** $1,234.56 / -$1,234.56 */
+export function formatCurrency(value: number): string {
+  return currency.format(value)
 }
 
-export function formatPercent(value: number): string {
-  return `${value >= 0 ? '+' : ''}${value.toFixed(2)}%`
+/** Signed currency: +$1,234.56 / -$1,234.56 */
+export function formatPnL(value: number): string {
+  if (value > 0) return `+${currency.format(value)}`
+  return currency.format(value)
 }
 
-export function formatPips(value: number): string {
-  return `${value >= 0 ? '+' : ''}${value.toFixed(1)} pips`
+/** Compact signed currency for tight spaces: +$1.2k / -$850 */
+export function formatPnLCompact(value: number): string {
+  const sign = value > 0 ? '+' : value < 0 ? '-' : ''
+  const abs = Math.abs(value)
+  if (abs >= 1000) {
+    const k = abs / 1000
+    return `${sign}$${k >= 100 ? k.toFixed(0) : k.toFixed(1)}k`
+  }
+  return `${sign}$${abs.toFixed(0)}`
 }
 
-export function getProfitClass(value: number): string {
-  if (value > 0) return 'profit'
-  if (value < 0) return 'loss'
-  return 'text-[var(--text-muted)]'
-}
-
-export function getProfitBgClass(value: number): string {
-  if (value > 0) return 'profit-bg'
-  if (value < 0) return 'loss-bg'
+/** CSS class for a P&L value. */
+export function pnlClass(value: number): string {
+  if (value > 0) return 'pos'
+  if (value < 0) return 'neg'
   return ''
-}
-
-export function truncate(str: string, length: number): string {
-  return str.length > length ? `${str.slice(0, length)}...` : str
-}
-
-export function getInitials(name: string): string {
-  return name
-    .split(' ')
-    .map(n => n[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2)
 }

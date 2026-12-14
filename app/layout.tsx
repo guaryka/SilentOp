@@ -7,8 +7,7 @@ const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
   title: 'SilentOp',
-  description: 'Professional trading journal and analytics platform for serious traders. Connect MT5, TopStep and analyze your performance.',
-  keywords: 'trading journal, trading analytics, MT5, TopStep, prop firm, trade tracking',
+  description: 'Trading calendar: daily P&L at a glance.',
   icons: {
     icon: `${process.env.NEXT_PUBLIC_BASE_PATH || ''}/logo.png`,
     shortcut: `${process.env.NEXT_PUBLIC_BASE_PATH || ''}/logo.png`,
@@ -16,7 +15,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: 'SilentOp',
-    description: 'Professional trading journal and analytics platform',
+    description: 'Trading calendar: daily P&L at a glance.',
     type: 'website',
   },
 }

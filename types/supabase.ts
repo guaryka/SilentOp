@@ -38,7 +38,7 @@ export type Database = {
           id: string
           user_id: string
           name: string
-          platform: 'mt5' | 'topstep' | 'the5er_mt5' | 'csv' | 'other'
+          platform: 'mt5' | 'topstep' | 'the5er_mt5' | 'ftmo' | 'csv' | 'other'
           status: 'active' | 'inactive' | 'error'
           account_id: string | null
           api_key_encrypted: string | null
@@ -49,7 +49,7 @@ export type Database = {
           id?: string
           user_id: string
           name: string
-          platform?: 'mt5' | 'topstep' | 'the5er_mt5' | 'csv' | 'other'
+          platform?: 'mt5' | 'topstep' | 'the5er_mt5' | 'ftmo' | 'csv' | 'other'
           status?: 'active' | 'inactive' | 'error'
           account_id?: string | null
           api_key_encrypted?: string | null
@@ -60,7 +60,7 @@ export type Database = {
           id?: string
           user_id?: string
           name?: string
-          platform?: 'mt5' | 'topstep' | 'the5er_mt5' | 'csv' | 'other'
+          platform?: 'mt5' | 'topstep' | 'the5er_mt5' | 'ftmo' | 'csv' | 'other'
           status?: 'active' | 'inactive' | 'error'
           account_id?: string | null
           api_key_encrypted?: string | null
@@ -215,6 +215,6 @@ export interface TradeStats {
   streak: number
 }
 
-export type Platform = 'mt5' | 'topstep' | 'the5er_mt5' | 'csv' | 'other'
+export type Platform = 'mt5' | 'topstep' | 'the5er_mt5' | 'ftmo' | 'csv' | 'other'
 export type Direction = 'buy' | 'sell'
 export type Plan = 'free' | 'pro' | 'elite'

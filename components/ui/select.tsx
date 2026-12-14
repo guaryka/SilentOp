@@ -1,9 +1,7 @@
 'use client'
 
-import * as React from 'react'
-import { useState, useRef, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { ChevronDown, Check } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Check, ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export interface SelectOption {
@@ -11,114 +9,70 @@ export interface SelectOption {
   label: string
 }
 
-export interface SelectProps {
+interface SelectProps {
   value: string
-  onChange: (value: any) => void
+  onChange: (value: string) => void
   options: SelectOption[]
   placeholder?: string
   className?: string
-  style?: React.CSSProperties
-  disabled?: boolean
-  size?: 'sm' | 'default'
+  /** Open the menu above the trigger (for controls near the bottom of the screen). */
+  placement?: 'bottom' | 'top'
+  'aria-label'?: string
 }
 
-export function Select({
-  value,
-  onChange,
-  options,
-  placeholder = 'Select an option',
-  className,
-  style,
-  disabled = false,
-  size = 'default',
-}: SelectProps) {
-  const [isOpen, setIsOpen] = useState(false)
-  const containerRef = useRef<HTMLDivElement>(null)
-
-  const selectedOption = options.find((opt) => opt.value === value)
+export function Select({ value, onChange, options, placeholder = 'Select…', className, placement = 'bottom', ...rest }: SelectProps) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  const selected = options.find((o) => o.value === value)
 
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setIsOpen(false)
-      }
+    if (!open) return
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
     }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
 
   return (
-    <div
-      ref={containerRef}
-      className={cn('custom-select-container', className)}
-      style={{ position: 'relative', width: '100%', ...style }}
-    >
+    <div ref={ref} className={cn('select', open && 'select-open', className)}>
       <button
         type="button"
-        disabled={disabled}
-        onClick={() => setIsOpen(!isOpen)}
-        className={cn(
-          'custom-select-trigger',
-          isOpen && 'custom-select-trigger-open',
-          size === 'sm' && 'custom-select-trigger-sm',
-          disabled && 'custom-select-trigger-disabled'
-        )}
+        className="select-trigger"
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={rest['aria-label']}
       >
-        <span className="custom-select-value">
-          {selectedOption ? selectedOption.label : placeholder}
-        </span>
-        <ChevronDown
-          className={cn(
-            'custom-select-chevron',
-            isOpen && 'custom-select-chevron-open',
-            size === 'sm' && 'custom-select-chevron-sm'
-          )}
-        />
+        <span className="select-value">{selected?.label ?? placeholder}</span>
+        <ChevronDown className="select-chevron" />
       </button>
 
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 4, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 4, scale: 0.98 }}
-            transition={{ duration: 0.15, ease: 'easeOut' }}
-            className="custom-select-dropdown"
-          >
-            <div className="custom-select-options-list">
-              {options.length === 0 ? (
-                <div style={{ padding: '0.5rem 0.75rem', fontSize: '0.75rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-                  No options
-                </div>
-              ) : (
-                options.map((opt) => {
-                  const isSelected = opt.value === value
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => {
-                        onChange(opt.value)
-                        setIsOpen(false)
-                      }}
-                      className={cn(
-                        'custom-select-option',
-                        isSelected && 'custom-select-option-selected',
-                        size === 'sm' && 'custom-select-option-sm'
-                      )}
-                    >
-                      <span>{opt.label}</span>
-                      {isSelected && (
-                        <Check className="custom-select-check-icon" />
-                      )}
-                    </button>
-                  )
-                })
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {open && (
+        <div className={cn('select-menu', placement === 'top' && 'select-menu-up')} role="listbox">
+          {options.map((o) => (
+            <button
+              key={o.value}
+              type="button"
+              role="option"
+              aria-selected={o.value === value}
+              className={cn('select-option', o.value === value && 'select-option-active')}
+              onClick={() => {
+                onChange(o.value)
+                setOpen(false)
+              }}
+            >
+              <span>{o.label}</span>
+              {o.value === value && <Check />}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

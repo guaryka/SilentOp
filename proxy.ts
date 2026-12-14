@@ -25,7 +25,7 @@ export async function proxy(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname
   const isAuthRoute = pathname.startsWith('/auth') || pathname.startsWith('/forgot-password') || pathname.startsWith('/reset-password')
-  const isDashboard = pathname.startsWith('/dashboard')
+  const isDashboard = pathname.startsWith('/calendar') || pathname.startsWith('/accounts')
   const isAdmin = pathname.startsWith('/admin')
 
   if (!user && (isDashboard || isAdmin)) {
@@ -33,13 +33,13 @@ export async function proxy(request: NextRequest) {
   }
 
   if (user && isAuthRoute) {
-    return NextResponse.redirect(new URL('/dashboard', request.url))
+    return NextResponse.redirect(new URL('/calendar', request.url))
   }
 
   if (isAdmin) {
     const role = user?.user_metadata?.role
     if (role !== 'admin') {
-      return NextResponse.redirect(new URL('/dashboard', request.url))
+      return NextResponse.redirect(new URL('/calendar', request.url))
     }
   }
 
