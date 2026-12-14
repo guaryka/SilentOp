@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { CalendarDays, LogOut, Wallet } from 'lucide-react'
+import { CalendarDays, LogOut, UserRound, Wallet } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import { useAccount } from '@/lib/context/AccountContext'
@@ -69,7 +69,9 @@ export function Sidebar({ user }: { user: User }) {
         <ThemeToggle variant="row" />
 
         <div className="sb-user">
-          <span className="avatar">{name.slice(0, 2).toUpperCase()}</span>
+          <span className="avatar" aria-hidden>
+            <UserRound />
+          </span>
           <div className="sb-user-text">
             <div className="sb-user-name">{name}</div>
           </div>

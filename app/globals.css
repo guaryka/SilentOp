@@ -428,6 +428,8 @@ a {
 
 .sb-user-name { font-size: 13px; font-weight: 600; }
 
+.avatar svg { width: 16px; height: 16px; color: var(--muted); }
+
 .avatar {
   width: 30px;
   height: 30px;
