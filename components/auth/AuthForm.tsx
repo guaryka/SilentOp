@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import { AlertCircle, Eye, EyeOff } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
-import { cn } from '@/lib/utils'
 import { AuthShell } from './AuthShell'
+import { AuthInput } from './AuthInput'
 
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || ''
 
@@ -51,40 +51,33 @@ export function AuthForm() {
           </div>
         )}
 
-        <div className="field">
-          <label className="field-label" htmlFor="email">Email</label>
-          <div className="input-wrap">
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className={cn('input', errors.email && 'input-error')}
-              placeholder="you@example.com"
-              autoComplete="email"
-              autoFocus
-            />
-          </div>
-          {errors.email && <p className="field-error">{errors.email}</p>}
-        </div>
+        <AuthInput
+          id="email"
+          label="Email"
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          error={errors.email}
+          placeholder="you@example.com"
+          autoComplete="email"
+          autoFocus
+        />
 
-        <div className="field">
-          <div className="field-row">
-            <label className="field-label" htmlFor="password">Password</label>
+        <AuthInput
+          id="password"
+          label="Password"
+          type={showPassword ? 'text' : 'password'}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          error={errors.password}
+          placeholder="Enter your password"
+          autoComplete="current-password"
+          labelAside={
             <a href={`${BASE_PATH}/forgot-password/`} className="auth-link">
               Forgot password?
             </a>
-          </div>
-          <div className="input-wrap">
-            <input
-              id="password"
-              type={showPassword ? 'text' : 'password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className={cn('input', errors.password && 'input-error')}
-              style={{ paddingRight: 40 }}
-              autoComplete="current-password"
-            />
+          }
+          action={
             <button
               type="button"
               className="input-action"
@@ -93,9 +86,8 @@ export function AuthForm() {
             >
               {showPassword ? <EyeOff /> : <Eye />}
             </button>
-          </div>
-          {errors.password && <p className="field-error">{errors.password}</p>}
-        </div>
+          }
+        />
 
         <button type="submit" className="btn btn-primary" disabled={loading}>
           {loading ? <span className="spinner spinner-sm" /> : 'Sign in'}

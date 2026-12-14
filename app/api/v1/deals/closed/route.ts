@@ -106,7 +106,7 @@ export async function POST(request: NextRequest) {
 
     const { data: account, error: accountError } = await supabase
       .from('trading_accounts')
-      .select('id, account_id')
+      .select('id, account_id, status')
       .eq('account_id', targetAccountNumber)
       .single()
 
@@ -116,6 +116,14 @@ export async function POST(request: NextRequest) {
           success: false,
           error: 'Forbidden: Unknown AccountNumber. Use the Account ID shown on the Accounts page.',
         },
+        { status: 403 }
+      )
+    }
+
+    // Closed (blown) accounts are read-only: keep their history, accept nothing new.
+    if (account.status !== 'active') {
+      return NextResponse.json(
+        { success: false, error: 'Forbidden: This account is closed and no longer accepts trades.' },
         { status: 403 }
       )
     }

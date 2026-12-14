@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import { AlertCircle, ArrowLeft, CheckCircle } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
-import { cn } from '@/lib/utils'
 import { AuthShell } from '@/components/auth/AuthShell'
+import { AuthInput } from '@/components/auth/AuthInput'
 
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || ''
 
@@ -50,22 +50,17 @@ export default function ForgotPasswordPage() {
               <p>{error}</p>
             </div>
           )}
-          <div className="field">
-            <label className="field-label" htmlFor="email">Email</label>
-            <div className="input-wrap">
-              <input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className={cn('input', fieldError && 'input-error')}
-                placeholder="you@example.com"
-                autoComplete="email"
-                autoFocus
-              />
-            </div>
-            {fieldError && <p className="field-error">{fieldError}</p>}
-          </div>
+          <AuthInput
+            id="email"
+            label="Email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            error={fieldError ?? undefined}
+            placeholder="you@example.com"
+            autoComplete="email"
+            autoFocus
+          />
           <button type="submit" className="btn btn-primary" disabled={sending}>
             {sending ? <span className="spinner spinner-sm" /> : 'Send reset link'}
           </button>

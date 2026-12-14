@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Check, Copy, Pencil, Plus } from 'lucide-react'
+import { Check, Copy, Eye, Lock, Pencil, Plus } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useAccount } from '@/lib/context/AccountContext'
 import { Modal } from '@/components/ui/Modal'
@@ -22,7 +22,15 @@ function friendlyError(err: { code?: string; message: string }) {
   return err.message
 }
 
-type Dialog = { kind: 'add' } | { kind: 'edit'; account: TradingAccount } | { kind: 'created'; account: TradingAccount } | null
+type Dialog =
+  | { kind: 'add' }
+  | { kind: 'edit'; account: TradingAccount }
+  | { kind: 'closed'; account: TradingAccount }
+  | { kind: 'created'; account: TradingAccount }
+  | null
+
+/** A closed ("blown") account is read-only: kept for its history, can only be deleted. */
+export const isClosed = (a: Pick<TradingAccount, 'status'>) => a.status !== 'active'
 
 /* -------------------------------------------------------------------------- */
 
@@ -65,21 +73,37 @@ export function AccountsPage() {
             <span className="right">Starting balance</span>
             <span />
           </div>
-          {accounts.map((a) => (
-            <div key={a.id} className="acct-row">
-              <div className="acct-name">
-                <strong>{a.name}</strong>
-                <span className="tag">{platformLabel(a.platform)}</span>
+          {[...accounts.filter((a) => !isClosed(a)), ...accounts.filter(isClosed)].map((a) => {
+            const closed = isClosed(a)
+            return (
+              <div key={a.id} className={cn('acct-row', closed && 'is-closed')}>
+                <div className="acct-name">
+                  <strong>{a.name}</strong>
+                  <span className="acct-tags">
+                    <span className="tag">{platformLabel(a.platform)}</span>
+                    {closed && (
+                      <span className="tag tag-closed">
+                        <Lock /> Closed
+                      </span>
+                    )}
+                  </span>
+                </div>
+                <CopyField value={a.account_id ?? ''} />
+                <span className="right num acct-balance" data-label="Starting balance">
+                  {formatCurrency(Number(a.starting_balance))}
+                </span>
+                {closed ? (
+                  <button className="btn btn-ghost btn-sm acct-edit-btn" onClick={() => setDialog({ kind: 'closed', account: a })}>
+                    <Eye /> View
+                  </button>
+                ) : (
+                  <button className="btn btn-ghost btn-sm acct-edit-btn" onClick={() => setDialog({ kind: 'edit', account: a })}>
+                    <Pencil /> Edit
+                  </button>
+                )}
               </div>
-              <CopyField value={a.account_id ?? ''} />
-              <span className="right num acct-balance" data-label="Starting balance">
-                {formatCurrency(Number(a.starting_balance))}
-              </span>
-              <button className="btn btn-ghost btn-sm acct-edit-btn" onClick={() => setDialog({ kind: 'edit', account: a })}>
-                <Pencil /> Edit
-              </button>
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
 
@@ -97,6 +121,16 @@ export function AccountsPage() {
           account={dialog.account}
           onClose={close}
           onSaved={() => {
+            reloadAccounts()
+            close()
+          }}
+        />
+      )}
+      {dialog?.kind === 'closed' && (
+        <ClosedAccountDialog
+          account={dialog.account}
+          onClose={close}
+          onDeleted={() => {
             reloadAccounts()
             close()
           }}
@@ -122,7 +156,7 @@ function AccountForm({
   const [name, setName] = useState(account?.name ?? '')
   const [platform, setPlatform] = useState<Platform>(account?.platform ?? 'the5er_mt5')
   const [balance, setBalance] = useState(String(account?.starting_balance ?? 100000))
-  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [confirm, setConfirm] = useState<'close' | 'delete' | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -161,10 +195,19 @@ function AccountForm({
   const remove = async () => {
     if (!account) return
     setBusy(true)
-    const { error } = await table().delete().eq('id', account.id)
+    const { error } = await deleteAccount(account.id)
     setBusy(false)
     if (error) return setError(friendlyError(error))
     onSaved(account)
+  }
+
+  const closeAccount = async () => {
+    if (!account) return
+    setBusy(true)
+    const { data, error } = await table().update({ status: 'inactive' }).eq('id', account.id).select().single()
+    setBusy(false)
+    if (error) return setError(friendlyError(error))
+    onSaved(data)
   }
 
   return (
@@ -222,18 +265,31 @@ function AccountForm({
 
         {isEdit && (
           <div className="danger-zone">
-            {confirmDelete ? (
+            {confirm === 'close' && (
               <div className="confirm">
-                <p>Delete this account and all of its trades? This can’t be undone.</p>
+                <p>
+                  <strong>Close this account?</strong> Use this when the account is blown or finished. Its trades stay on
+                  the calendar, but you won’t be able to edit it and your EA can no longer send trades to it. This can’t be
+                  undone.
+                </p>
                 <div className="confirm-actions">
-                  <button type="button" className="btn btn-outline btn-sm" onClick={() => setConfirmDelete(false)}>Cancel</button>
-                  <button type="button" className="btn btn-danger btn-sm" onClick={remove} disabled={busy}>Delete</button>
+                  <button type="button" className="btn btn-outline btn-sm" onClick={() => setConfirm(null)}>Cancel</button>
+                  <button type="button" className="btn btn-danger btn-sm" onClick={closeAccount} disabled={busy}>Close account</button>
                 </div>
               </div>
-            ) : (
-              <button type="button" className="btn btn-ghost btn-sm danger" onClick={() => setConfirmDelete(true)}>
-                Delete account
-              </button>
+            )}
+            {confirm === 'delete' && (
+              <DeleteConfirm busy={busy} onCancel={() => setConfirm(null)} onConfirm={remove} />
+            )}
+            {confirm === null && (
+              <>
+                <button type="button" className="btn btn-outline btn-sm" onClick={() => setConfirm('close')}>
+                  <Lock /> Close account
+                </button>
+                <button type="button" className="btn btn-ghost btn-sm danger" onClick={() => setConfirm('delete')}>
+                  Delete account
+                </button>
+              </>
             )}
           </div>
         )}
@@ -245,6 +301,95 @@ function AccountForm({
           </button>
         </div>
       </form>
+    </Modal>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+
+function deleteAccount(id: string) {
+  // trades.account_id has ON DELETE CASCADE (migration 004), so the whole history goes with it.
+  return createClient().from('trading_accounts').delete().eq('id', id)
+}
+
+function DeleteConfirm({ busy, onCancel, onConfirm }: { busy: boolean; onCancel: () => void; onConfirm: () => void }) {
+  return (
+    <div className="confirm">
+      <p>
+        <strong>Delete this account?</strong> The account and its entire trade history are removed for good. This can’t be
+        undone.
+      </p>
+      <div className="confirm-actions">
+        <button type="button" className="btn btn-outline btn-sm" onClick={onCancel}>Cancel</button>
+        <button type="button" className="btn btn-danger btn-sm" onClick={onConfirm} disabled={busy}>Delete everything</button>
+      </div>
+    </div>
+  )
+}
+
+function ClosedAccountDialog({
+  account,
+  onClose,
+  onDeleted,
+}: {
+  account: TradingAccount
+  onClose: () => void
+  onDeleted: () => void
+}) {
+  const [confirm, setConfirm] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const remove = async () => {
+    setBusy(true)
+    const { error } = await deleteAccount(account.id)
+    setBusy(false)
+    if (error) return setError(friendlyError(error))
+    onDeleted()
+  }
+
+  return (
+    <Modal title={account.name} onClose={onClose}>
+      <div className="modal-form">
+        {error && <div className="alert">{error}</div>}
+
+        <div className="closed-note">
+          <Lock />
+          <p>This account is closed. Its history stays on the calendar, but it can’t be edited and no new trades are accepted.</p>
+        </div>
+
+        <dl className="detail-list">
+          <div>
+            <dt>Prop firm</dt>
+            <dd>{platformLabel(account.platform)}</dd>
+          </div>
+          <div>
+            <dt>Starting balance</dt>
+            <dd className="num">{formatCurrency(Number(account.starting_balance))}</dd>
+          </div>
+          <div>
+            <dt>Account ID</dt>
+            <dd>
+              <code>{account.account_id ?? '—'}</code>
+            </dd>
+          </div>
+        </dl>
+
+        <div className="danger-zone">
+          {confirm ? (
+            <DeleteConfirm busy={busy} onCancel={() => setConfirm(false)} onConfirm={remove} />
+          ) : (
+            <button type="button" className="btn btn-ghost btn-sm danger" onClick={() => setConfirm(true)}>
+              Delete account
+            </button>
+          )}
+          {!confirm && (
+            <button type="button" className="btn btn-outline btn-sm" onClick={onClose}>
+              Done
+            </button>
+          )}
+        </div>
+      </div>
     </Modal>
   )
 }

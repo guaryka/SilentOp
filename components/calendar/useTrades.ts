@@ -35,8 +35,9 @@ export function useTrades(from: Date, to: Date) {
   const { accounts, selectedAccountId, loading: accountsLoading } = useAccount()
   const [result, setResult] = useState<{ key: string; trades: Trade[]; error: string | null } | null>(null)
 
+  // One account at a time keeps each query small.
   const accountIds = useMemo(
-    () => (selectedAccountId === 'all' ? accounts.map((a) => a.id) : [selectedAccountId]),
+    () => (selectedAccountId && accounts.some((a) => a.id === selectedAccountId) ? [selectedAccountId] : []),
     [accounts, selectedAccountId]
   )
 

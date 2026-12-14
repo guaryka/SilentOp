@@ -33,7 +33,7 @@ type View = 'month' | 'year'
 const VIEW_KEY = 'silentop_calendar_view'
 
 export function TradingCalendar() {
-  const { accounts, selectedAccountId } = useAccount()
+  const { accounts } = useAccount()
 
   // Only rendered on the client (after auth), so localStorage is available here.
   const [view, setView] = useState<View>(() => (localStorage.getItem(VIEW_KEY) === 'year' ? 'year' : 'month'))
@@ -135,8 +135,6 @@ export function TradingCalendar() {
         <DayDrawer
           date={new Date(`${selectedDay}T00:00:00`)}
           stats={byDay.get(selectedDay) ?? EMPTY_DAY}
-          accounts={accounts}
-          showAccount={selectedAccountId === 'all' && accounts.length > 1}
           onClose={() => setSelectedDay(null)}
         />
       )}
@@ -290,7 +288,10 @@ function WeekRow({ index, week, month, weekStats, statFor, selectedDay, onSelect
                 : undefined
             }
           >
-            <span className="cal-date">{format(day, 'd')}</span>
+            <span className="cal-date">
+              {format(day, 'd')}
+              {isToday(day) && <span className="cal-today">Today</span>}
+            </span>
             {has && (
               <div className="cal-body">
                 <span className={cn('cal-pnl', pnlClass(s.pnl))}>

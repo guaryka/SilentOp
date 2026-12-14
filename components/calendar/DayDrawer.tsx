@@ -5,19 +5,16 @@ import { format } from 'date-fns'
 import { X } from 'lucide-react'
 import { netPnL, type DayStats } from '@/lib/calendar'
 import { cn, formatCurrency, formatPnL, pnlClass } from '@/lib/utils'
-import type { TradingAccount } from '@/types/supabase'
 
 interface DayDrawerProps {
   date: Date
   stats: DayStats
-  accounts: TradingAccount[]
-  showAccount: boolean
   onClose: () => void
 }
 
 const price = (v: number) => Number(v).toLocaleString('en-US', { maximumFractionDigits: 5 })
 
-export function DayDrawer({ date, stats, accounts, showAccount, onClose }: DayDrawerProps) {
+export function DayDrawer({ date, stats, onClose }: DayDrawerProps) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
@@ -29,7 +26,6 @@ export function DayDrawer({ date, stats, accounts, showAccount, onClose }: DayDr
     }
   }, [onClose])
 
-  const accountName = (id: string) => accounts.find((a) => a.id === id)?.name ?? '—'
   const volume = stats.trades.reduce((s, t) => s + Number(t.lots), 0)
   const fees = stats.trades.reduce((s, t) => s + Number(t.commission || 0) + Number(t.swap || 0), 0)
   const winRate = stats.count ? (stats.wins / stats.count) * 100 : 0
@@ -96,7 +92,6 @@ export function DayDrawer({ date, stats, accounts, showAccount, onClose }: DayDr
                     </td>
                     <td>
                       <strong>{t.symbol}</strong>
-                      {showAccount && <span className="sub">{accountName(t.account_id)}</span>}
                     </td>
                     <td>
                       <span className={cn('side', t.direction === 'buy' ? 'side-buy' : 'side-sell')}>

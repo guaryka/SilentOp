@@ -55,16 +55,13 @@ export function Sidebar({ user }: { user: User }) {
       <div className="sb-bottom">
         {accounts.length > 0 && (
           <div className="sb-section">
-            <div className="sb-label">Showing</div>
+            <div className="sb-label">Account</div>
             <Select
               aria-label="Trading account"
               placement="top"
               value={selectedAccountId}
               onChange={setSelectedAccountId}
-              options={[
-                { value: 'all', label: 'All accounts' },
-                ...accounts.map((a) => ({ value: a.id, label: a.name })),
-              ]}
+              options={accounts.map((a) => ({ value: a.id, label: a.status === 'active' ? a.name : `${a.name} · Closed` }))}
             />
           </div>
         )}
