@@ -1162,11 +1162,13 @@ code {
   letter-spacing: 0.06em;
   color: var(--muted);
   background: var(--surface-2);
+  border-right: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
 }
 
+/* Last column: the Fri divider already draws the line, same as the body rows */
 .cal-head-week {
-  border-left: 1px solid var(--border);
+  border-right: none;
 }
 
 .cal-cell {
