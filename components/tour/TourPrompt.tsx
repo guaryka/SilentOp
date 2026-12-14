@@ -1,29 +1,28 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { Compass, X } from 'lucide-react'
-import { startTour, TOUR_KEY, TOUR_PENDING_KEY } from '@/lib/tour'
-
-/** Give the calendar a moment to load its data before highlighting it. */
-const START_DELAY = 600
+import { startTour, startTourWhenReady, TOUR_KEY, TOUR_PENDING_KEY, type TourPhase } from '@/lib/tour'
 
 /**
  * First visit: a small card asks whether to take the tour; the answer is remembered.
  * Also starts the tour after "Take the tour" navigated here from another page.
  */
 export function TourPrompt() {
-  const pathname = usePathname() || ''
-  const onCalendar = pathname.replace(/\/$/, '').endsWith('/calendar')
+  const router = useRouter()
+  const pathname = (usePathname() || '').replace(/\/$/, '')
+  const onCalendar = pathname.endsWith('/calendar')
+  const page: TourPhase | null = onCalendar ? 'calendar' : pathname.endsWith('/accounts') ? 'accounts' : null
   // Rendered only after the client-side auth check, so localStorage is available here.
   const [answered, setAnswered] = useState(() => localStorage.getItem(TOUR_KEY) !== null)
 
+  // Continue a tour that navigated here (calendar → accounts, or "Take the tour" from another page).
   useEffect(() => {
-    if (!onCalendar || sessionStorage.getItem(TOUR_PENDING_KEY) !== '1') return
+    if (!page || sessionStorage.getItem(TOUR_PENDING_KEY) !== page) return
     sessionStorage.removeItem(TOUR_PENDING_KEY)
-    const t = setTimeout(startTour, START_DELAY)
-    return () => clearTimeout(t)
-  }, [onCalendar, pathname])
+    startTourWhenReady((path) => router.push(path), page)
+  }, [page, router])
 
   if (answered || !onCalendar) return null
 
@@ -34,7 +33,7 @@ export function TourPrompt() {
 
   const start = () => {
     setAnswered(true)
-    startTour()
+    startTour((path) => router.push(path))
   }
 
   return (

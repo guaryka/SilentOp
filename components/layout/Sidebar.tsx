@@ -33,8 +33,8 @@ export function Sidebar({ user }: { user: User }) {
   const tip = (label: string) => (collapsed ? label : undefined)
 
   const takeTour = () => {
-    if (pathname.endsWith('/calendar')) return startTour()
-    sessionStorage.setItem(TOUR_PENDING_KEY, '1')
+    if (pathname.endsWith('/calendar')) return startTour((path) => router.push(path))
+    sessionStorage.setItem(TOUR_PENDING_KEY, 'calendar')
     router.push('/calendar')
   }
 

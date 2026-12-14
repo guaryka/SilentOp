@@ -51,7 +51,7 @@ export function AccountsPage() {
           <p className="page-sub">Copy an account’s ID into your EA to send its trades here.</p>
         </div>
         {accounts.length > 0 && (
-          <button className="btn btn-accent" onClick={() => setDialog({ kind: 'add' })}>
+          <button className="btn btn-accent" onClick={() => setDialog({ kind: 'add' })} data-tour="acct-add">
             <Plus /> Add account
           </button>
         )}
@@ -65,7 +65,7 @@ export function AccountsPage() {
         <div className="panel panel-empty">
           <p className="empty-title">Add your first account</p>
           <p className="empty-sub">You’ll get an Account ID to paste into your EA.</p>
-          <button className="btn btn-accent" onClick={() => setDialog({ kind: 'add' })}>
+          <button className="btn btn-accent" onClick={() => setDialog({ kind: 'add' })} data-tour="acct-add">
             <Plus /> Add account
           </button>
         </div>
@@ -77,30 +77,32 @@ export function AccountsPage() {
             <span className="acct-cell right">Starting balance</span>
             <span className="acct-cell" />
           </div>
-          {[...accounts.filter((a) => !isClosed(a)), ...accounts.filter(isClosed)].map((a) => {
+          {[...accounts.filter((a) => !isClosed(a)), ...accounts.filter(isClosed)].map((a, i, list) => {
             const closed = isClosed(a)
+            const first = i === 0
+            const firstClosed = closed && list.findIndex(isClosed) === i
             return (
-              <div key={a.id} className={cn('acct-row', closed && 'is-closed')}>
+              <div key={a.id} className={cn('acct-row', closed && 'is-closed')} data-tour={first ? 'acct-row' : undefined}>
                 <div className="acct-cell">
                   <div className="acct-name">
                     <strong title={a.name}>{a.name}</strong>
                     <span className="acct-tags">
                       <span className="tag">{platformLabel(a.platform)}</span>
                       {closed && (
-                        <span className="tag tag-closed">
+                        <span className="tag tag-closed" data-tour={firstClosed ? 'acct-closed' : undefined}>
                           <Lock /> Closed
                         </span>
                       )}
                     </span>
                   </div>
                 </div>
-                <div className="acct-cell" data-label="Account ID">
+                <div className="acct-cell" data-label="Account ID" data-tour={first ? 'acct-id' : undefined}>
                   <CopyField value={a.account_id ?? ''} />
                 </div>
                 <div className="acct-cell right" data-label="Starting balance">
                   <span className="num acct-balance">{formatCurrency(Number(a.starting_balance))}</span>
                 </div>
-                <div className="acct-cell acct-cell-action">
+                <div className="acct-cell acct-cell-action" data-tour={first ? 'acct-action' : undefined}>
                   {closed ? (
                     <button className="btn btn-ghost btn-sm" onClick={() => setDialog({ kind: 'closed', account: a })}>
                       <Eye /> View
