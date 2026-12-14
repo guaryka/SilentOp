@@ -1982,7 +1982,11 @@ code {
     color: var(--muted);
     flex-shrink: 0;
   }
-  .acct-row .copy-field { width: 100%; justify-content: space-between; }
+  /* Account ID: label on its own line, then the field across the full card width
+     (a 36-char ID next to the label was wider than the card and got clipped). */
+  .acct-row > [data-label='Account ID'] { flex-direction: column; align-items: stretch; gap: 6px; }
+  .acct-row .copy-field { width: 100%; min-width: 0; justify-content: space-between; }
+  .acct-row .copy-field code { flex: 1; min-width: 0; text-align: left; }
   .acct-cell-action { grid-row: 1; grid-column: 2; }
   .form-row { grid-template-columns: 1fr; }
 
