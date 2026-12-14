@@ -5,6 +5,7 @@ import type { User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { AccountProvider } from '@/lib/context/AccountContext'
+import { TourPrompt } from '@/components/tour/TourPrompt'
 
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || ''
 
@@ -44,6 +45,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <Sidebar user={user} />
         <main className="app-main">{children}</main>
       </div>
+      <TourPrompt />
     </AccountProvider>
   )
 }

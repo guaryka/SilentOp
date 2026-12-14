@@ -18,6 +18,7 @@ const PLATFORMS: { value: Platform; label: string }[] = [
 const platformLabel = (p: Platform) => PLATFORMS.find((x) => x.value === p)?.label ?? 'Other'
 
 function friendlyError(err: { code?: string; message: string }) {
+  if (err.code === '23514' && err.message.includes('name_length')) return `Keep the name to ${NAME_MAX} characters or fewer.`
   if (err.code === '23514') return 'FTMO isn’t enabled in the database yet. Run migration 005_platform_ftmo.sql.'
   return err.message
 }
@@ -30,6 +31,9 @@ type Dialog =
   | null
 
 /** A closed ("blown") account is read-only: kept for its history, can only be deleted. */
+/** Keeps names readable in the table, account picker and dialogs. Mirrored by a DB check (migration 006). */
+export const NAME_MAX = 32
+
 export const isClosed = (a: Pick<TradingAccount, 'status'>) => a.status !== 'active'
 
 /* -------------------------------------------------------------------------- */
@@ -79,7 +83,7 @@ export function AccountsPage() {
               <div key={a.id} className={cn('acct-row', closed && 'is-closed')}>
                 <div className="acct-cell">
                   <div className="acct-name">
-                    <strong>{a.name}</strong>
+                    <strong title={a.name}>{a.name}</strong>
                     <span className="acct-tags">
                       <span className="tag">{platformLabel(a.platform)}</span>
                       {closed && (
@@ -171,12 +175,14 @@ function AccountForm({
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
     const startingBalance = Number(balance)
-    if (!name.trim()) return setError('Give the account a name.')
+    const cleanName = name.trim().replace(/\s+/g, ' ')
+    if (!cleanName) return setError('Give the account a name.')
+    if (cleanName.length > NAME_MAX) return setError(`Keep the name to ${NAME_MAX} characters or fewer.`)
     if (!Number.isFinite(startingBalance) || startingBalance < 0) return setError('Starting balance must be a positive number.')
 
     setBusy(true)
     setError(null)
-    const fields = { name: name.trim(), platform, starting_balance: startingBalance }
+    const fields = { name: cleanName, platform, starting_balance: startingBalance }
 
     let result
     if (isEdit) {
@@ -222,11 +228,17 @@ function AccountForm({
         {error && <div className="alert">{error}</div>}
 
         <label className="field">
-          <span className="field-label">Name</span>
+          <span className="field-row">
+            <span className="field-label">Name</span>
+            <span className={cn('field-count', name.length >= NAME_MAX && 'is-full')}>
+              {name.length}/{NAME_MAX}
+            </span>
+          </span>
           <input
             className="input input-plain"
             value={name}
             onChange={(e) => setName(e.target.value)}
+            maxLength={NAME_MAX}
             placeholder="e.g. The5ers 100k"
             autoFocus
           />

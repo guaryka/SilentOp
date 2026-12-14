@@ -67,7 +67,9 @@ export function Select({ value, onChange, options, placeholder = 'Select…', cl
                 setOpen(false)
               }}
             >
-              <span>{o.label}</span>
+              <span className="select-option-label" title={o.label}>
+                {o.label}
+              </span>
               {o.value === value && <Check />}
             </button>
           ))}

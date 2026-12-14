@@ -19,7 +19,7 @@ export function YearView({ year, byDay, onOpenMonth }: YearViewProps) {
   for (const [key, d] of byDay) if (key.startsWith(String(year))) maxAbs = Math.max(maxAbs, Math.abs(d.pnl))
 
   return (
-    <div className="year-grid">
+    <div className="year-grid" data-tour="cal-grid">
       {Array.from({ length: 12 }, (_, i) => (
         <MonthCard key={i} month={new Date(year, i, 1)} byDay={byDay} maxAbs={maxAbs} onOpen={onOpenMonth} />
       ))}

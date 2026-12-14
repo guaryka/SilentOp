@@ -19,6 +19,7 @@ import Link from 'next/link'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useAccount } from '@/lib/context/AccountContext'
 import { dayKey, groupByDay, summarize, type DayStats, type PeriodStats } from '@/lib/calendar'
+import { Select } from '@/components/ui/select'
 import { cn, formatPnL, formatPnLCompact, pnlClass } from '@/lib/utils'
 import { DayDrawer } from './DayDrawer'
 import { MonthPicker } from './MonthPicker'
@@ -33,7 +34,7 @@ type View = 'month' | 'year'
 const VIEW_KEY = 'silentop_calendar_view'
 
 export function TradingCalendar() {
-  const { accounts } = useAccount()
+  const { accounts, selectedAccountId, setSelectedAccountId } = useAccount()
 
   // Only rendered on the client (after auth), so localStorage is available here.
   const [view, setView] = useState<View>(() => (localStorage.getItem(VIEW_KEY) === 'year' ? 'year' : 'month'))
@@ -67,7 +68,7 @@ export function TradingCalendar() {
     <div className="cal-page">
       {/* Toolbar */}
       <div className="cal-toolbar">
-        <div className="cal-nav">
+        <div className="cal-nav" data-tour="cal-nav">
           <button className="btn btn-outline icon-btn" onClick={() => step(-1)} aria-label={`Previous ${view}`}>
             <ChevronLeft />
           </button>
@@ -84,7 +85,19 @@ export function TradingCalendar() {
           </button>
         </div>
 
-        <div className="segmented" role="tablist" aria-label="Calendar view">
+        <div className="cal-toolbar-right">
+        {accounts.length > 0 && (
+          <div className="cal-account" data-tour="account-select">
+            <Select
+              aria-label="Trading account"
+              value={selectedAccountId}
+              onChange={setSelectedAccountId}
+              options={accounts.map((a) => ({ value: a.id, label: a.status === 'active' ? a.name : `${a.name} · Closed` }))}
+            />
+          </div>
+        )}
+
+        <div className="segmented" data-tour="cal-view" role="tablist" aria-label="Calendar view">
           {(['month', 'year'] as const).map((v) => (
             <button
               key={v}
@@ -96,6 +109,7 @@ export function TradingCalendar() {
               {v === 'month' ? 'Month' : 'Year'}
             </button>
           ))}
+        </div>
         </div>
       </div>
 
@@ -150,7 +164,7 @@ function StatsRow({ stats, period }: { stats: PeriodStats; period: View }) {
   const label = period === 'month' ? 'Monthly' : 'Yearly'
 
   return (
-    <div className="stats">
+    <div className="stats" data-tour="cal-stats">
       <div className="stat">
         <div className="stat-label">{label} P&amp;L</div>
         <div className={cn('stat-value', pnlClass(stats.pnl))}>{formatPnL(stats.pnl)}</div>
@@ -217,7 +231,7 @@ function MonthGrid({ month, gridStart, gridEnd, byDay, selectedDay, onSelect }: 
 
   return (
     <div className="cal-card">
-      <div className="cal-grid">
+      <div className="cal-grid" data-tour="cal-grid">
         {WEEKDAYS.map((label) => (
           <div key={label} className="cal-head">{label}</div>
         ))}
