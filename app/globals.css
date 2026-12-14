@@ -986,7 +986,8 @@ code {
   flex-direction: column;
   gap: 16px;
   width: 100%;
-  max-width: var(--page-w);
+  /* Grows/shrinks with the "Calendar size" slider; still capped by the screen. */
+  max-width: calc(var(--page-w) * var(--cal-scale, 1));
   margin: auto;
   animation: fade-in 0.2s ease-out;
 }
@@ -1232,9 +1233,80 @@ code {
 .cal-cell.is-flat { background: var(--surface-2); }
 
 .cal-cell.has-trades { cursor: pointer; }
+
+/* Click feedback on day cells, KPI cards, weekday labels and week totals: a soft ripple
+   from the pointer (lib/ripple.ts). KPI cards also press in. */
+.press {
+  position: relative;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.stat.press {
+  /* Spring back with a small overshoot */
+  transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.stat.press:active {
+  transform: scale(0.96);
+  transition-duration: 0.06s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stat.press:active { transform: none; }
+}
+
+.cal-ripple {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.cal-ripple > span {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--text);
+  opacity: 0;
+  transform: scale(0);
+  animation: cal-ripple 0.5s ease-out;
+}
+.cal-cell.is-win .cal-ripple > span,
+.ripple-pos .cal-ripple > span { background: var(--green); }
+.cal-cell.is-loss .cal-ripple > span,
+.ripple-neg .cal-ripple > span { background: var(--red); }
+@keyframes cal-ripple {
+  from { transform: scale(0); opacity: 0.12; }
+  to { transform: scale(1); opacity: 0; }
+}
 .cal-cell.is-win:hover { background: var(--green-bg-strong); }
 .cal-cell.is-loss:hover { background: var(--red-bg-strong); }
 .cal-cell.is-flat:hover { background: var(--surface-3); }
+
+/* Hover: a thin ring in the day's colour fades in and the content lifts a touch.
+   The ring is a pseudo-element so it never fights the today / selected box-shadows. */
+.cal-cell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.cal-cell.is-win::after { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--green) 45%, transparent); }
+.cal-cell.is-loss::after { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--red) 45%, transparent); }
+.cal-date,
+.cal-body { transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+@media (hover: hover) {
+  .cal-cell:hover::after { opacity: 1; }
+  .cal-cell:hover:not(.has-trades) { background: var(--surface-2); }
+  .cal-cell:hover .cal-date,
+  .cal-cell:hover .cal-body { transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cal-cell:hover .cal-date,
+  .cal-cell:hover .cal-body { transform: none; }
+}
 .cal-cell.is-selected { box-shadow: inset 0 0 0 2px var(--accent); }
 .cal-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
@@ -1807,6 +1879,8 @@ code {
   border-bottom: 1px solid var(--border);
 }
 
+.drawer-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
 .drawer-eyebrow {
   font-size: 12px;
   color: var(--muted);
@@ -2233,6 +2307,14 @@ code {
 
 .menu-divider { height: 1px; margin: 6px 0; background: var(--border); }
 
+/* Right-click menu on a day cell: placed at the pointer (inline left / top) */
+.day-menu {
+  position: fixed;
+  right: auto;
+  min-width: 180px;
+  z-index: 60;
+}
+
 .menu-item {
   width: 100%;
   display: flex;
@@ -2265,4 +2347,97 @@ code {
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 11px;
   color: var(--muted);
+}
+
+/* Calendar size: vertical slider that slides in when the pointer nears the right edge
+   (detected in JS, see SizeControl). Not zoomed with the calendar. */
+.size-dock {
+  position: fixed;
+  top: 50%;
+  right: 16px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 5px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  box-shadow: var(--shadow-md);
+  transform: translate(calc(100% + 24px), -50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.18s ease;
+}
+.size-dock.is-visible,
+html[data-tour-size] .size-dock {
+  transform: translate(0, -50%);
+  opacity: 1;
+  pointer-events: auto;
+}
+/* Tour: show it instantly so the highlight lands on its final position */
+html[data-tour-size] .size-dock { transition: none; }
+
+.size-step {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--text-2);
+}
+.size-step:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.size-step:disabled { color: var(--muted); opacity: 0.5; cursor: default; }
+.size-step svg { width: 14px; height: 14px; }
+
+.size-value {
+  min-width: 36px;
+  padding: 3px 0;
+  border-radius: var(--radius-sm);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.size-value:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.size-value:disabled { cursor: default; }
+
+/* Vertical range: min at the bottom, max at the top */
+.size-dock input[type='range'] {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 4px;
+  height: 150px;
+  margin: 4px 0;
+  appearance: none;
+  -webkit-appearance: none;
+  border-radius: 999px;
+  background: linear-gradient(to top, var(--accent) var(--fill, 50%), var(--surface-3) var(--fill, 50%));
+  cursor: pointer;
+}
+.size-dock input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  box-shadow: var(--shadow-sm);
+}
+.size-dock input[type='range']::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+}
+.size-dock input[type='range']:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .size-dock { transition-duration: 0s; }
+}
+
+/* Phones: no hover and the layout already fits the screen, so hide the size control */
+@media (max-width: 768px) {
+  .size-dock { display: none; }
 }

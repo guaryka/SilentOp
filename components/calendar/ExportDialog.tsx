@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || ''
 
 interface Props {
-  view: 'month' | 'year'
+  view: 'month' | 'year' | 'day'
   date: Date
   byDay: Map<string, DayStats>
   accountName?: string
@@ -99,7 +99,7 @@ export function ExportDialog({ view, date, byDay, accountName, onClose }: Props)
 
   return (
     <Modal
-      title={`Export ${view === 'month' ? 'month' : 'year'} as image`}
+      title={`Export ${view} as image`}
       onClose={onClose}
       size="wide"
       footer={
@@ -122,7 +122,7 @@ export function ExportDialog({ view, date, byDay, accountName, onClose }: Props)
       }
     >
       <div className="export-preview">
-        {preview ? <img src={preview} alt="Calendar image preview" /> : <div className="spinner" />}
+        {preview ? <img src={preview} alt={view === 'day' ? 'Day image preview' : 'Calendar image preview'} /> : <div className="spinner" />}
       </div>
 
       <div className="export-options">

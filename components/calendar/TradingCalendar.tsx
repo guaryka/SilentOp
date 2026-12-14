@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   addDays,
   addMonths,
@@ -22,9 +22,12 @@ import { dayKey, groupByDay, summarize, type DayStats, type PeriodStats } from '
 import { Select } from '@/components/ui/select'
 import { Menu } from '@/components/ui/Menu'
 import { cn, formatPnL, formatPnLCompact, pnlClass } from '@/lib/utils'
+import { ripple } from '@/lib/ripple'
 import { DayDrawer } from './DayDrawer'
+import { DayMenu } from './DayMenu'
 import { ExportDialog } from './ExportDialog'
 import { MonthPicker } from './MonthPicker'
+import { SIZE_DEFAULT, SizeControl, clampSize } from './SizeControl'
 import { YearView } from './YearView'
 import { useTrades } from './useTrades'
 
@@ -34,6 +37,7 @@ const isWeekend = (d: Date) => d.getDay() === 0 || d.getDay() === 6
 
 type View = 'month' | 'year'
 const VIEW_KEY = 'silentop_calendar_view'
+const SIZE_KEY = 'silentop_calendar_size'
 
 export function TradingCalendar() {
   const { accounts, selectedAccountId, setSelectedAccountId } = useAccount()
@@ -43,12 +47,24 @@ export function TradingCalendar() {
   const [month, setMonth] = useState(() => startOfMonth(new Date()))
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
+  /** Day (yyyy-MM-dd) being exported from the right-click menu. */
+  const [exportDay, setExportDay] = useState<string | null>(null)
+  const [size, setSize] = useState(() => {
+    const n = Number(localStorage.getItem(SIZE_KEY))
+    return n ? clampSize(n) : SIZE_DEFAULT
+  })
 
   useEffect(() => {
     try {
       localStorage.setItem(VIEW_KEY, view)
     } catch {}
   }, [view])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIZE_KEY, String(size))
+    } catch {}
+  }, [size])
 
   // Month view: whole Monday-first weeks covering the month. Year view: Jan 1 → Jan 1 next year.
   const gridStart = startOfWeek(startOfMonth(month), { weekStartsOn: 1 })
@@ -71,10 +87,10 @@ export function TradingCalendar() {
   // Keyboard: ← → step, T today, M / Y switch view, E export. Ignored while typing or a dialog is open.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || exporting || selectedDay) return
+      if (e.metaKey || e.ctrlKey || e.altKey || exporting || exportDay || selectedDay) return
       const t = e.target as HTMLElement | null
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
-      if (document.querySelector('.driver-active, .modal-backdrop')) return
+      if (document.querySelector('.driver-active, .modal-backdrop, .day-menu')) return
       const k = e.key.toLowerCase()
       if (e.key === 'ArrowLeft') step(-1)
       else if (e.key === 'ArrowRight') step(1)
@@ -90,7 +106,7 @@ export function TradingCalendar() {
   })
 
   return (
-    <div className="cal-page">
+    <div className="cal-page" style={{ '--cal-scale': size / 100 } as React.CSSProperties}>
       {/* Toolbar */}
       <div className="cal-toolbar">
         <div className="cal-nav" data-tour="cal-nav">
@@ -137,9 +153,11 @@ export function TradingCalendar() {
 
       <StatsRow stats={periodStats} period={view} />
 
+      <SizeControl value={size} onChange={setSize} />
+
       {error && <div className="alert">Could not load trades: {error}</div>}
 
-      <div className="cal-card-wrap">
+      <div className="cal-card-wrap" style={{ zoom: size / 100 }}>
         {loading && (
           <div className="cal-loading">
             <div className="spinner" />
@@ -147,7 +165,15 @@ export function TradingCalendar() {
         )}
 
         {view === 'month' ? (
-          <MonthGrid month={month} gridStart={gridStart} gridEnd={gridEnd} byDay={byDay} selectedDay={selectedDay} onSelect={setSelectedDay} />
+          <MonthGrid
+            month={month}
+            gridStart={gridStart}
+            gridEnd={gridEnd}
+            byDay={byDay}
+            selectedDay={selectedDay}
+            onSelect={setSelectedDay}
+            onExport={setExportDay}
+          />
         ) : (
           <YearView
             year={month.getFullYear()}
@@ -172,6 +198,8 @@ export function TradingCalendar() {
           date={new Date(`${selectedDay}T00:00:00`)}
           stats={byDay.get(selectedDay) ?? EMPTY_DAY}
           onClose={() => setSelectedDay(null)}
+          // The export dialog opens on top; the drawer stays open underneath.
+          onExport={() => setExportDay(selectedDay)}
         />
       )}
 
@@ -182,6 +210,16 @@ export function TradingCalendar() {
           byDay={byDay}
           accountName={accounts.find((a) => a.id === selectedAccountId)?.name}
           onClose={() => setExporting(false)}
+        />
+      )}
+
+      {exportDay && (
+        <ExportDialog
+          view="day"
+          date={new Date(`${exportDay}T00:00:00`)}
+          byDay={byDay}
+          accountName={accounts.find((a) => a.id === selectedAccountId)?.name}
+          onClose={() => setExportDay(null)}
         />
       )}
     </div>
@@ -212,21 +250,21 @@ function StatsRow({ stats, period }: { stats: PeriodStats; period: View }) {
 
   return (
     <div className="stats" data-tour="cal-stats">
-      <div className="stat">
+      <div className="stat press" onPointerDown={ripple}>
         <div className="stat-label">{label} P&amp;L</div>
         <div className={cn('stat-value', pnlClass(stats.pnl))} style={fit(formatPnL(stats.pnl))}>
           {formatPnL(stats.pnl)}
         </div>
         <div className="stat-sub">{stats.trades} trades</div>
       </div>
-      <div className="stat">
+      <div className="stat press" onPointerDown={ripple}>
         <div className="stat-label">Trading days</div>
         <div className="stat-value">{stats.tradingDays}</div>
         <div className="stat-sub">
           <span className="pos">{stats.winDays} green</span> · <span className="neg">{stats.lossDays} red</span>
         </div>
       </div>
-      <div className="stat">
+      <div className="stat press" onPointerDown={ripple}>
         <div className="stat-label">Day win rate</div>
         <div className="stat-value">{winRate.toFixed(0)}%</div>
         <div className="ratio-bar" aria-hidden>
@@ -234,12 +272,12 @@ function StatsRow({ stats, period }: { stats: PeriodStats; period: View }) {
           <span style={{ width: `${lossRate}%` }} />
         </div>
       </div>
-      <div className="stat">
+      <div className="stat press" onPointerDown={ripple}>
         <div className="stat-label">Avg green / red day</div>
         <StatPair good={stats.avgWinDay} bad={stats.avgLossDay} />
         <div className="stat-sub">per trading day</div>
       </div>
-      <div className="stat">
+      <div className="stat press" onPointerDown={ripple}>
         <div className="stat-label">Best / worst day</div>
         <StatPair good={stats.bestDay} bad={stats.worstDay} />
         <div className="stat-sub">this {period}</div>
@@ -257,10 +295,13 @@ interface MonthGridProps {
   byDay: Map<string, DayStats>
   selectedDay: string | null
   onSelect: (key: string) => void
+  onExport: (key: string) => void
 }
 
-function MonthGrid({ month, gridStart, gridEnd, byDay, selectedDay, onSelect }: MonthGridProps) {
+function MonthGrid({ month, gridStart, gridEnd, byDay, selectedDay, onSelect, onExport }: MonthGridProps) {
   const statFor = (day: Date) => byDay.get(dayKey(day)) ?? EMPTY_DAY
+  const [menu, setMenu] = useState<DayMenuAt | null>(null)
+  const closeMenu = useCallback(() => setMenu(null), [])
 
   // Mon–Fri shown. Skip a leading week whose weekdays all fall in the previous month.
   const days = eachDayOfInterval({ start: gridStart, end: gridEnd })
@@ -274,9 +315,13 @@ function MonthGrid({ month, gridStart, gridEnd, byDay, selectedDay, onSelect }: 
     <div className="cal-card">
       <div className="cal-grid" data-tour="cal-grid">
         {WEEKDAYS.map((label) => (
-          <div key={label} className="cal-head">{label}</div>
+          <div key={label} className="cal-head press" onPointerDown={ripple}>
+            {label}
+          </div>
         ))}
-        <div className="cal-head cal-head-week">Week</div>
+        <div className="cal-head cal-head-week press" onPointerDown={ripple}>
+          Week
+        </div>
 
         {weeks.map((week, wi) => (
           <WeekRow
@@ -289,11 +334,30 @@ function MonthGrid({ month, gridStart, gridEnd, byDay, selectedDay, onSelect }: 
             statFor={statFor}
             selectedDay={selectedDay}
             onSelect={onSelect}
+            onMenu={setMenu}
           />
         ))}
       </div>
+
+      {menu && (
+        <DayMenu
+          date={menu.date}
+          x={menu.x}
+          y={menu.y}
+          onView={() => onSelect(menu.key)}
+          onExport={() => onExport(menu.key)}
+          onClose={closeMenu}
+        />
+      )}
     </div>
   )
+}
+
+interface DayMenuAt {
+  key: string
+  date: Date
+  x: number
+  y: number
 }
 
 interface WeekRowProps {
@@ -304,9 +368,14 @@ interface WeekRowProps {
   statFor: (day: Date) => DayStats
   selectedDay: string | null
   onSelect: (key: string) => void
+  onMenu: (at: DayMenuAt) => void
 }
 
-function WeekRow({ index, week, month, weekStats, statFor, selectedDay, onSelect }: WeekRowProps) {
+function WeekRow({ index, week, month, weekStats, statFor, selectedDay, onSelect, onMenu }: WeekRowProps) {
+  // Pointer type of the last press. Read from pointerdown, because older iOS Safari sends
+  // click / contextmenu as plain mouse events with no pointerType.
+  const lastPointer = useRef('mouse')
+  const isTouch = () => lastPointer.current === 'touch' || lastPointer.current === 'pen'
   return (
     <>
       {week.filter((d) => !isWeekend(d)).map((day) => {
@@ -321,7 +390,7 @@ function WeekRow({ index, week, month, weekStats, statFor, selectedDay, onSelect
           <div
             key={key}
             className={cn(
-              'cal-cell',
+              'cal-cell press',
               tone,
               has && 'has-trades',
               !inMonth && 'is-outside',
@@ -331,7 +400,27 @@ function WeekRow({ index, week, month, weekStats, statFor, selectedDay, onSelect
             role={has ? 'button' : undefined}
             tabIndex={has ? 0 : undefined}
             aria-label={has ? `${format(day, 'MMMM d')}: ${formatPnL(s.pnl)}, ${s.count} trades` : undefined}
-            onClick={has ? () => onSelect(key) : undefined}
+            // Left click with a mouse: just the ripple. Right-click opens a small menu with
+            // "View details". Touch has no right-click, so a tap opens the day there.
+           
+            onPointerDown={(e) => {
+              lastPointer.current = e.pointerType
+              ripple(e)
+            }}
+            onClick={has ? () => isTouch() && onSelect(key) : undefined}
+            onContextMenu={
+              has
+                ? (e) => {
+                    e.preventDefault()
+                    // Touch long-press: no menu, a tap already opens the day (export is in there).
+                    if (isTouch()) return
+                    // Keyboard context-menu key reports 0,0: anchor to the cell instead.
+                    const r = e.currentTarget.getBoundingClientRect()
+                    const fromKey = e.clientX === 0 && e.clientY === 0
+                    onMenu({ key, date: day, x: fromKey ? r.left + 8 : e.clientX, y: fromKey ? r.top + 8 : e.clientY })
+                  }
+                : undefined
+            }
             onKeyDown={
               has
                 ? (e) => {
@@ -362,7 +451,11 @@ function WeekRow({ index, week, month, weekStats, statFor, selectedDay, onSelect
         )
       })}
 
-      <div className="cal-week">
+      <div
+        className={cn('cal-week press', weekStats.pnl > 0 && 'ripple-pos', weekStats.pnl < 0 && 'ripple-neg')}
+        onPointerDown={ripple}
+       
+      >
         <span className="cal-week-label">Week {index + 1}</span>
         <span className={cn('cal-week-pnl', pnlClass(weekStats.pnl))} style={fit(formatPnL(weekStats.pnl))}>
           {formatPnL(weekStats.pnl)}

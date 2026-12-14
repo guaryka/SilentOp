@@ -12,7 +12,7 @@ SilentOp turns the closed trades your MetaTrader EA reports into a clean P&L cal
 - **Month view.** Monday–Friday grid. Each day is tinted green or red by net P&L and shows the P&L, trade count and win rate in the bottom-right corner. A weekly total column sits on the right.
 - **Year view.** Twelve mini calendars. Colour strength scales with the size of the day, so big wins and big losses stand out. Click a month to open it.
 - **Period stats.** Net P&L, trading days (green / red), day win rate, average green / red day, best / worst day.
-- **Day details.** Click a day to see every trade: time, symbol, side, size, entry / exit and net P&L, plus volume and fees.
+- **Day details.** Right-click a day and choose **View details** (tap on mobile) to see every trade, or **Export as image** for a share card of that day. Details show every trade: time, symbol, side, size, entry / exit and net P&L, plus volume and fees.
 - **Quick navigation.** Previous / next, a month-and-year picker, and a *Today* button.
 
 ### Accounts

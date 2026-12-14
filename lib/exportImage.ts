@@ -8,14 +8,14 @@ import {
   startOfMonth,
   startOfWeek,
 } from 'date-fns'
-import { dayKey, summarize, type DayStats, type PeriodStats } from '@/lib/calendar'
-import { formatPnL, formatPnLCompact } from '@/lib/utils'
+import { dayKey, netPnL, summarize, type DayStats, type PeriodStats } from '@/lib/calendar'
+import { formatCurrency, formatPnL, formatPnLCompact } from '@/lib/utils'
 
 /* Draws a shareable calendar card on a canvas: no DOM capture, so it looks the same on every screen. */
 
 export interface ExportOptions {
-  view: 'month' | 'year'
-  /** Any date inside the month / year to draw. */
+  view: 'month' | 'year' | 'day'
+  /** Any date inside the month / year to draw, or the day itself. */
   date: Date
   byDay: Map<string, DayStats>
   theme: 'dark' | 'light'
@@ -92,10 +92,11 @@ function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, 
 const pnlColor = (p: Palette, v: number) => (v > 0 ? p.greenText : v < 0 ? p.redText : p.text2)
 
 export function exportFileName(o: Pick<ExportOptions, 'view' | 'date'>) {
-  return `silentop-${format(o.date, o.view === 'month' ? 'yyyy-MM' : 'yyyy')}.png`
+  return `silentop-${format(o.date, o.view === 'day' ? 'yyyy-MM-dd' : o.view === 'month' ? 'yyyy-MM' : 'yyyy')}.png`
 }
 
 export function renderCalendarImage(o: ExportOptions): HTMLCanvasElement {
+  if (o.view === 'day') return renderDayImage(o)
   const p = PALETTE[o.theme]
   const f = fonts()
   const prefix = format(o.date, o.view === 'month' ? 'yyyy-MM' : 'yyyy')
@@ -457,6 +458,249 @@ function drawYear(
       row++
     }
   }
+}
+
+/* ---------------------------------------------------------------- One day ---- */
+
+const DW = 1080
+/** Rows shown in the trade list; the rest is summed up as "+N more". */
+const MAX_ROWS = 12
+const price = (v: number) => Number(v).toLocaleString('en-US', { maximumFractionDigits: 5 })
+
+/** One day as a share card: big P&L, day stats and its trades. */
+function renderDayImage(o: ExportOptions): HTMLCanvasElement {
+  const p = PALETTE[o.theme]
+  const f = fonts()
+  const d = o.byDay.get(dayKey(o.date)) ?? { trades: [], pnl: 0, count: 0, wins: 0, losses: 0 }
+  const rows = d.trades.slice(0, MAX_ROWS)
+  const more = d.trades.length - rows.length
+  const winRate = d.count ? Math.round((d.wins / d.count) * 100) : 0
+  const volume = d.trades.reduce((s, t) => s + Number(t.lots), 0)
+  const fees = d.trades.reduce((s, t) => s + Number(t.commission || 0) + Number(t.swap || 0), 0)
+
+  const heroH = 150
+  const statH = 92
+  const headH = 40
+  const rowH = 46
+  const listH = headH + rows.length * rowH + (more ? 40 : 0)
+  const H = PAD + 64 + 28 + heroH + 20 + statH + 24 + listH + 28 + 24 + PAD
+
+  const canvas = document.createElement('canvas')
+  canvas.width = DW * SCALE
+  canvas.height = H * SCALE
+  const ctx = canvas.getContext('2d')!
+  ctx.scale(SCALE, SCALE)
+  ctx.textBaseline = 'alphabetic'
+
+  ctx.fillStyle = p.bg
+  ctx.fillRect(0, 0, DW, H)
+
+  // Header: logo + brand, then weekday / date / account on the right
+  let y = PAD
+  if (o.logo) {
+    ctx.save()
+    roundRect(ctx, PAD, y + 8, 44, 44, 11)
+    ctx.clip()
+    ctx.drawImage(o.logo, PAD, y + 8, 44, 44)
+    ctx.restore()
+    roundRect(ctx, PAD, y + 8, 44, 44, 11)
+    ctx.strokeStyle = p.accent
+    ctx.lineWidth = 1.5
+    ctx.stroke()
+  }
+  ctx.fillStyle = p.text
+  ctx.font = `700 22px ${f.sans}`
+  ctx.textAlign = 'left'
+  ctx.fillText('SilentOp', PAD + (o.logo ? 58 : 0), y + 38)
+
+  ctx.textAlign = 'right'
+  ctx.font = `700 28px ${f.sans}`
+  ctx.fillText(format(o.date, 'EEEE, MMMM d, yyyy'), DW - PAD, y + 34)
+  if (o.accountName) {
+    ctx.fillStyle = p.muted
+    ctx.font = `500 15px ${f.sans}`
+    ctx.fillText(o.accountName, DW - PAD, y + 58)
+  }
+  y += 64 + 28
+
+  // Hero: the day's result on a tinted card
+  const win = d.pnl > 0
+  const loss = d.pnl < 0
+  const tone = win ? p.green : loss ? p.red : p.muted
+  roundRect(ctx, PAD, y, DW - PAD * 2, heroH, 16)
+  ctx.fillStyle = p.surface
+  ctx.fill()
+  roundRect(ctx, PAD, y, DW - PAD * 2, heroH, 16)
+  ctx.fillStyle = win ? p.greenBg : loss ? p.redBg : p.surface2
+  ctx.fill()
+  ctx.strokeStyle = p.border
+  ctx.lineWidth = 1
+  ctx.stroke()
+
+  ctx.textAlign = 'left'
+  ctx.fillStyle = p.muted
+  ctx.font = `600 13px ${f.sans}`
+  ctx.fillText('DAY P&L', PAD + 28, y + 40)
+  if (o.showAmounts) {
+    fitText(ctx, formatPnL(d.pnl), DW - PAD * 2 - 320, 60, 700, f.mono, 28)
+    ctx.fillStyle = pnlColor(p, d.pnl)
+    ctx.fillText(formatPnL(d.pnl), PAD + 28, y + 108)
+  } else {
+    ctx.fillStyle = pnlColor(p, d.pnl)
+    ctx.font = `700 52px ${f.sans}`
+    ctx.fillText(win ? 'Green day' : loss ? 'Red day' : 'Flat day', PAD + 28, y + 106)
+  }
+
+  // Badge + trade summary on the right
+  const badge = win ? 'WIN DAY' : loss ? 'LOSS DAY' : 'FLAT'
+  ctx.font = `700 13px ${f.sans}`
+  const bw = ctx.measureText(badge).width + 28
+  const bx = DW - PAD - 28 - bw
+  roundRect(ctx, bx, y + 26, bw, 30, 15)
+  ctx.globalAlpha = 0.16
+  ctx.fillStyle = tone
+  ctx.fill()
+  ctx.globalAlpha = 1
+  ctx.fillStyle = win ? p.greenText : loss ? p.redText : p.text2
+  ctx.textAlign = 'center'
+  ctx.fillText(badge, bx + bw / 2, y + 46)
+  ctx.textAlign = 'right'
+  ctx.fillStyle = p.text2
+  ctx.font = `500 15px ${f.sans}`
+  ctx.fillText(`${d.count} ${d.count === 1 ? 'trade' : 'trades'} · ${winRate}% win rate`, DW - PAD - 28, y + 108)
+  y += heroH + 20
+
+  // Stats row
+  const stats: { label: string; value: string; color: string; sub?: string }[] = [
+    { label: 'Trades', value: String(d.count), color: p.text },
+    { label: 'Win rate', value: `${winRate}%`, color: p.text, sub: `${d.wins}W / ${d.losses}L` },
+    { label: 'Volume', value: volume.toFixed(2), color: p.text, sub: 'lots' },
+  ]
+  if (o.showAmounts) stats.push({ label: 'Fees', value: formatCurrency(fees), color: pnlColor(p, fees) })
+  const gap = 16
+  const sw = (DW - PAD * 2 - gap * (stats.length - 1)) / stats.length
+  stats.forEach((st, i) => {
+    const x = PAD + i * (sw + gap)
+    roundRect(ctx, x, y, sw, statH, 12)
+    ctx.fillStyle = p.surface
+    ctx.fill()
+    ctx.strokeStyle = p.border
+    ctx.stroke()
+    ctx.textAlign = 'left'
+    ctx.fillStyle = p.muted
+    ctx.font = `600 12px ${f.sans}`
+    ctx.fillText(st.label.toUpperCase(), x + 18, y + 28)
+    fitText(ctx, st.value, sw - 36, 26, 700, f.mono, 14)
+    ctx.fillStyle = st.color
+    ctx.fillText(st.value, x + 18, y + 64)
+    if (st.sub) {
+      const vw = ctx.measureText(st.value).width
+      ctx.fillStyle = p.muted
+      ctx.font = `500 13px ${f.sans}`
+      ctx.fillText(st.sub, x + 18 + vw + 8, y + 64)
+    }
+  })
+  y += statH + 24
+
+  // Trade list
+  const x0 = PAD
+  const tw = DW - PAD * 2
+  ctx.save()
+  roundRect(ctx, x0, y, tw, listH, 14)
+  ctx.fillStyle = p.surface
+  ctx.fill()
+  ctx.clip()
+  ctx.fillStyle = p.surface2
+  ctx.fillRect(x0, y, tw, headH)
+
+  // Column x positions (left edge for left-aligned, right edge for right-aligned)
+  const col = {
+    time: x0 + 20,
+    symbol: x0 + 120,
+    side: x0 + 290,
+    size: x0 + tw * 0.52,
+    prices: x0 + tw * 0.8,
+    pnl: x0 + tw - 20,
+  }
+  ctx.fillStyle = p.muted
+  ctx.font = `600 12px ${f.sans}`
+  ctx.textAlign = 'left'
+  ctx.fillText('TIME', col.time, y + 25)
+  ctx.fillText('SYMBOL', col.symbol, y + 25)
+  ctx.fillText('SIDE', col.side, y + 25)
+  ctx.textAlign = 'right'
+  ctx.fillText('SIZE', col.size, y + 25)
+  ctx.fillText('ENTRY → EXIT', col.prices, y + 25)
+  if (o.showAmounts) ctx.fillText('P&L', col.pnl, y + 25)
+
+  rows.forEach((t, i) => {
+    const ry = y + headH + i * rowH
+    const base = ry + 29
+    const pnl = netPnL(t)
+    ctx.textAlign = 'left'
+    ctx.fillStyle = p.text2
+    ctx.font = `500 14px ${f.mono}`
+    ctx.fillText(format(new Date(t.close_time), 'HH:mm'), col.time, base)
+    ctx.fillStyle = p.text
+    ctx.font = `700 15px ${f.sans}`
+    ctx.fillText(t.symbol, col.symbol, base)
+
+    const long = t.direction === 'buy'
+    const label = long ? 'Long' : 'Short'
+    ctx.font = `600 12px ${f.sans}`
+    const pw = ctx.measureText(label).width + 18
+    roundRect(ctx, col.side, ry + 12, pw, 22, 11)
+    ctx.globalAlpha = 0.14
+    ctx.fillStyle = long ? p.green : p.red
+    ctx.fill()
+    ctx.globalAlpha = 1
+    ctx.fillStyle = long ? p.greenText : p.redText
+    ctx.fillText(label, col.side + 9, ry + 27)
+
+    ctx.textAlign = 'right'
+    ctx.fillStyle = p.text2
+    ctx.font = `500 14px ${f.mono}`
+    ctx.fillText(Number(t.lots).toFixed(2), col.size, base)
+    ctx.fillText(`${price(t.open_price)} → ${price(t.close_price)}`, col.prices, base)
+    if (o.showAmounts) {
+      ctx.fillStyle = pnlColor(p, pnl)
+      ctx.font = `700 15px ${f.mono}`
+      ctx.fillText(formatPnL(pnl), col.pnl, base)
+    }
+  })
+
+  if (more) {
+    ctx.textAlign = 'center'
+    ctx.fillStyle = p.muted
+    ctx.font = `500 13px ${f.sans}`
+    ctx.fillText(`+${more} more ${more === 1 ? 'trade' : 'trades'}`, x0 + tw / 2, y + headH + rows.length * rowH + 25)
+  }
+
+  // Row dividers
+  ctx.strokeStyle = p.border
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  for (let r = 0; r <= rows.length - (more ? 0 : 1); r++) {
+    const yy = Math.round(y + headH + r * rowH) + 0.5
+    ctx.moveTo(x0, yy)
+    ctx.lineTo(x0 + tw, yy)
+  }
+  ctx.stroke()
+  ctx.restore()
+  roundRect(ctx, x0 + 0.5, y + 0.5, tw - 1, listH - 1, 14)
+  ctx.strokeStyle = p.border
+  ctx.stroke()
+  y += listH + 28
+
+  // Footer
+  ctx.fillStyle = p.muted
+  ctx.font = `500 13px ${f.sans}`
+  ctx.textAlign = 'left'
+  ctx.fillText('Trading day · SilentOp', PAD, y + 14)
+  ctx.textAlign = 'right'
+  ctx.fillText(`Generated ${format(new Date(), 'MMM d, yyyy')}`, DW - PAD, y + 14)
+
+  return canvas
 }
 
 export async function loadLogo(src: string): Promise<HTMLImageElement | null> {

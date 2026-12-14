@@ -11,6 +11,13 @@ type GoTo = (path: string) => void
 
 const isMobile = () => window.matchMedia('(max-width: 768px)').matches
 
+/** The size slider hides off-screen until the pointer nears the edge; pin it open while its step shows. */
+const SIZE_PIN = 'tourSize'
+const pinSize = (on: boolean) => {
+  if (on) document.documentElement.dataset[SIZE_PIN] = ''
+  else delete document.documentElement.dataset[SIZE_PIN]
+}
+
 /** Part 1, on /calendar. Its last step hands over to the Accounts page. */
 function calendarSteps(goTo: GoTo, handOff: () => void): DriveStep[] {
   const mobile = isMobile()
@@ -69,9 +76,21 @@ function calendarSteps(goTo: GoTo, handOff: () => void): DriveStep[] {
             title: 'Your trading days',
             description: mobile
               ? 'Green days made money, red days lost it, with the day’s P&L in the corner. Tap a day to see its trades.'
-              : 'Green days made money, red days lost it. P&L, trade count and win rate sit in the corner; weekly totals are on the right. Click a day to see its trades.',
+              : 'Green days made money, red days lost it. P&L, trade count and win rate sit in the corner; weekly totals are on the right. Right-click a day to see its trades or export that day as an image.',
             side: 'top',
           },
+    },
+    {
+      element: '[data-tour="cal-size"]',
+      popover: {
+        title: 'Calendar size',
+        description:
+          'Move your pointer to the right edge of the screen to bring up this slider. Drag it, or use + and −, to make the calendar bigger or smaller; click the % to reset to 100%. Your size is remembered on this device.',
+        side: 'left',
+        align: 'center',
+      },
+      onHighlightStarted: () => pinSize(true),
+      onDeselected: () => pinSize(false),
     },
     {
       element: '[data-tour="accounts-link"]',
@@ -156,9 +175,10 @@ function accountsSteps(): DriveStep[] {
   ]
 }
 
+// getClientRects() instead of offsetParent: fixed elements (the size slider) have no offsetParent.
 const visible = (s: DriveStep) => {
   const el = typeof s.element === 'string' ? document.querySelector<HTMLElement>(s.element) : null
-  return !!el && el.offsetParent !== null
+  return !!el && el.getClientRects().length > 0
 }
 
 export function startTour(goTo: GoTo, phase: TourPhase = 'calendar') {
@@ -185,6 +205,7 @@ export function startTour(goTo: GoTo, phase: TourPhase = 'calendar') {
     stagePadding: 6,
     stageRadius: 10,
     onDestroyed: () => {
+      pinSize(false)
       if (!handingOff) localStorage.setItem(TOUR_KEY, 'done')
     },
   })

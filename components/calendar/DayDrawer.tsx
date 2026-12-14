@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import { format } from 'date-fns'
-import { X } from 'lucide-react'
+import { ImageDown, X } from 'lucide-react'
 import { netPnL, type DayStats } from '@/lib/calendar'
 import { cn, formatCurrency, formatPnL, pnlClass } from '@/lib/utils'
 
@@ -10,13 +10,16 @@ interface DayDrawerProps {
   date: Date
   stats: DayStats
   onClose: () => void
+  /** Export this day as an image (the only way to do it on touch screens). */
+  onExport: () => void
 }
 
 const price = (v: number) => Number(v).toLocaleString('en-US', { maximumFractionDigits: 5 })
 
-export function DayDrawer({ date, stats, onClose }: DayDrawerProps) {
+export function DayDrawer({ date, stats, onClose, onExport }: DayDrawerProps) {
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    // Esc with the export dialog open on top closes only the dialog.
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('.modal-backdrop') && onClose()
     window.addEventListener('keydown', onKey)
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -40,9 +43,14 @@ export function DayDrawer({ date, stats, onClose }: DayDrawerProps) {
             <div className="drawer-title">{format(date, 'MMMM d, yyyy')}</div>
             <div className={cn('drawer-pnl', pnlClass(stats.pnl))}>{formatPnL(stats.pnl)}</div>
           </div>
-          <button className="btn btn-ghost icon-btn" onClick={onClose} aria-label="Close" autoFocus>
-            <X />
-          </button>
+          <div className="drawer-actions">
+            <button className="btn btn-outline icon-btn" onClick={onExport} aria-label="Export as image" title="Export as image">
+              <ImageDown />
+            </button>
+            <button className="btn btn-ghost icon-btn" onClick={onClose} aria-label="Close" autoFocus>
+              <X />
+            </button>
+          </div>
         </div>
 
         <div className="drawer-stats">
