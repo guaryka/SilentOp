@@ -26,6 +26,10 @@ export function formatPnL(value: number): string {
 export function formatPnLCompact(value: number): string {
   const sign = value > 0 ? '+' : value < 0 ? '-' : ''
   const abs = Math.abs(value)
+  if (abs >= 1_000_000) {
+    const m = abs / 1_000_000
+    return `${sign}$${m >= 100 ? m.toFixed(0) : m.toFixed(1)}M`
+  }
   if (abs >= 1000) {
     const k = abs / 1000
     return `${sign}$${k >= 100 ? k.toFixed(0) : k.toFixed(1)}k`

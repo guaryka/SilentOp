@@ -158,6 +158,21 @@ export function TradingCalendar() {
 
 /* -------------------------------------------------------------------------- */
 
+/** Tells the CSS how many characters the value has, so it can shrink to fit the card. */
+const fit = (text: string) => ({ '--chars': text.length }) as React.CSSProperties
+
+function StatPair({ good, bad }: { good: number; bad: number }) {
+  const a = formatPnLCompact(good)
+  const b = formatPnLCompact(bad)
+  return (
+    <div className="stat-value" style={fit(`${a} / ${b}`)} title={`${formatPnL(good)} / ${formatPnL(bad)}`}>
+      <span className="pos">{a}</span>
+      <span className="stat-sep"> / </span>
+      <span className="neg">{b}</span>
+    </div>
+  )
+}
+
 function StatsRow({ stats, period }: { stats: PeriodStats; period: View }) {
   const winRate = stats.tradingDays ? (stats.winDays / stats.tradingDays) * 100 : 0
   const lossRate = stats.tradingDays ? (stats.lossDays / stats.tradingDays) * 100 : 0
@@ -167,7 +182,9 @@ function StatsRow({ stats, period }: { stats: PeriodStats; period: View }) {
     <div className="stats" data-tour="cal-stats">
       <div className="stat">
         <div className="stat-label">{label} P&amp;L</div>
-        <div className={cn('stat-value', pnlClass(stats.pnl))}>{formatPnL(stats.pnl)}</div>
+        <div className={cn('stat-value', pnlClass(stats.pnl))} style={fit(formatPnL(stats.pnl))}>
+          {formatPnL(stats.pnl)}
+        </div>
         <div className="stat-sub">{stats.trades} trades</div>
       </div>
       <div className="stat">
@@ -187,20 +204,12 @@ function StatsRow({ stats, period }: { stats: PeriodStats; period: View }) {
       </div>
       <div className="stat">
         <div className="stat-label">Avg green / red day</div>
-        <div className="stat-value">
-          <span className="pos">{formatPnLCompact(stats.avgWinDay)}</span>
-          <span className="stat-sep"> / </span>
-          <span className="neg">{formatPnLCompact(stats.avgLossDay)}</span>
-        </div>
+        <StatPair good={stats.avgWinDay} bad={stats.avgLossDay} />
         <div className="stat-sub">per trading day</div>
       </div>
       <div className="stat">
         <div className="stat-label">Best / worst day</div>
-        <div className="stat-value">
-          <span className="pos">{formatPnLCompact(stats.bestDay)}</span>
-          <span className="stat-sep"> / </span>
-          <span className="neg">{formatPnLCompact(stats.worstDay)}</span>
-        </div>
+        <StatPair good={stats.bestDay} bad={stats.worstDay} />
         <div className="stat-sub">this {period}</div>
       </div>
     </div>
@@ -308,7 +317,7 @@ function WeekRow({ index, week, month, weekStats, statFor, selectedDay, onSelect
             </span>
             {has && (
               <div className="cal-body">
-                <span className={cn('cal-pnl', pnlClass(s.pnl))}>
+                <span className={cn('cal-pnl', pnlClass(s.pnl))} style={fit(formatPnL(s.pnl))} title={formatPnL(s.pnl)}>
                   <span className="cal-pnl-full">{formatPnL(s.pnl)}</span>
                   <span className="cal-pnl-short">{formatPnLCompact(s.pnl)}</span>
                 </span>
@@ -323,7 +332,9 @@ function WeekRow({ index, week, month, weekStats, statFor, selectedDay, onSelect
 
       <div className="cal-week">
         <span className="cal-week-label">Week {index + 1}</span>
-        <span className={cn('cal-week-pnl', pnlClass(weekStats.pnl))}>{formatPnL(weekStats.pnl)}</span>
+        <span className={cn('cal-week-pnl', pnlClass(weekStats.pnl))} style={fit(formatPnL(weekStats.pnl))}>
+          {formatPnL(weekStats.pnl)}
+        </span>
         <span className="cal-week-meta">
           {weekStats.tradingDays} {weekStats.tradingDays === 1 ? 'day' : 'days'} · {weekStats.trades} trades
         </span>

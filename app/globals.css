@@ -1116,6 +1116,7 @@ code {
 }
 
 .stat {
+  container-type: inline-size;
   padding: 14px 16px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1133,8 +1134,12 @@ code {
 }
 
 .stat-value {
+  --stat-max: 22px;
   margin-top: 6px;
-  font-size: 22px;
+  /* Shrink long values to fit the card instead of cutting them off;
+     fixed line-height keeps every card the same height. */
+  font-size: clamp(13px, calc(100cqi / (var(--chars, 6) * 0.62)), var(--stat-max));
+  line-height: 30px;
   font-weight: 700;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -1193,6 +1198,7 @@ code {
 }
 
 .cal-cell {
+  container-type: inline-size;
   position: relative;
   min-height: 104px;
   padding: 8px 10px;
@@ -1253,7 +1259,10 @@ code {
 }
 
 .cal-pnl {
-  font-size: 15px;
+  /* Big days shrink to fit the cell (see .stat-value) */
+  font-size: clamp(11px, calc(100cqi / (var(--chars, 8) * 0.62)), 15px);
+  line-height: 20px;
+  white-space: nowrap;
   font-weight: 700;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
@@ -1269,6 +1278,7 @@ code {
 
 /* Week column */
 .cal-week {
+  container-type: inline-size;
   min-height: 104px;
   padding: 8px 12px;
   border-bottom: 1px solid var(--border);
@@ -1291,7 +1301,9 @@ code {
 }
 
 .cal-week-pnl {
-  font-size: 17px;
+  font-size: clamp(11px, calc(100cqi / (var(--chars, 8) * 0.62)), 17px);
+  line-height: 22px;
+  white-space: nowrap;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -1980,7 +1992,7 @@ code {
   .app-main { min-height: 0; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .stat { padding: 10px 12px; }
-  .stat-value { font-size: 18px; }
+  .stat-value { --stat-max: 18px; line-height: 26px; }
 
   .cal-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .cal-week, .cal-head-week { display: none; }
