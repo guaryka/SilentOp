@@ -35,6 +35,15 @@ const STEPS: DriveStep[] = [
     },
   },
   {
+    element: '[data-tour="cal-export"]',
+    popover: {
+      title: 'Share your month',
+      description: 'Export the month or year as a clean PNG: dark or light, with or without dollar amounts.',
+      side: 'bottom',
+      align: 'end',
+    },
+  },
+  {
     element: '[data-tour="cal-view"]',
     popover: {
       title: 'Month or year',

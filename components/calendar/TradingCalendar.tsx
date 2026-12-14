@@ -16,12 +16,13 @@ import {
   startOfYear,
 } from 'date-fns'
 import Link from 'next/link'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ImageDown } from 'lucide-react'
 import { useAccount } from '@/lib/context/AccountContext'
 import { dayKey, groupByDay, summarize, type DayStats, type PeriodStats } from '@/lib/calendar'
 import { Select } from '@/components/ui/select'
 import { cn, formatPnL, formatPnLCompact, pnlClass } from '@/lib/utils'
 import { DayDrawer } from './DayDrawer'
+import { ExportDialog } from './ExportDialog'
 import { MonthPicker } from './MonthPicker'
 import { YearView } from './YearView'
 import { useTrades } from './useTrades'
@@ -40,6 +41,7 @@ export function TradingCalendar() {
   const [view, setView] = useState<View>(() => (localStorage.getItem(VIEW_KEY) === 'year' ? 'year' : 'month'))
   const [month, setMonth] = useState(() => startOfMonth(new Date()))
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
+  const [exporting, setExporting] = useState(false)
 
   useEffect(() => {
     try {
@@ -97,6 +99,17 @@ export function TradingCalendar() {
           </div>
         )}
 
+        <button
+          className="btn btn-outline icon-btn"
+          onClick={() => setExporting(true)}
+          disabled={loading}
+          aria-label="Export as image"
+          title="Export as image"
+          data-tour="cal-export"
+        >
+          <ImageDown />
+        </button>
+
         <div className="segmented" data-tour="cal-view" role="tablist" aria-label="Calendar view">
           {(['month', 'year'] as const).map((v) => (
             <button
@@ -150,6 +163,16 @@ export function TradingCalendar() {
           date={new Date(`${selectedDay}T00:00:00`)}
           stats={byDay.get(selectedDay) ?? EMPTY_DAY}
           onClose={() => setSelectedDay(null)}
+        />
+      )}
+
+      {exporting && (
+        <ExportDialog
+          view={view}
+          date={month}
+          byDay={byDay}
+          accountName={accounts.find((a) => a.id === selectedAccountId)?.name}
+          onClose={() => setExporting(false)}
         />
       )}
     </div>
