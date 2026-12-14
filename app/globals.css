@@ -1445,17 +1445,26 @@ code {
 
 .acct-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) 130px 76px;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) 150px 96px;
   border-top: 1px solid var(--border);
 }
 
+/* Column dividers drawn the same way as the calendar: right edge of each cell */
+.acct-cell {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 12px 16px;
+  border-right: 1px solid var(--border);
+}
+.acct-cell:last-child { border-right: none; }
+.acct-cell.right,
+.acct-cell-action { justify-content: flex-end; }
+
+.acct-row-head .acct-cell { padding-top: 10px; padding-bottom: 10px; }
+
 .acct-row-head {
   border-top: none;
-  padding-top: 10px;
-  padding-bottom: 10px;
   background: var(--surface-2);
   font-size: 11px;
   font-weight: 600;
@@ -1479,7 +1488,6 @@ code {
 }
 .acct-name .tag { align-self: flex-start; margin-top: 4px; }
 
-.acct-edit-btn { justify-self: end; }
 
 .copy-field {
   display: inline-flex;
@@ -1883,6 +1891,7 @@ code {
     gap: 8px 12px;
     padding: 14px;
   }
+  .acct-cell { padding: 0; border-right: none; }
   .acct-row:first-of-type { border-top: none; }
   .acct-row > [data-label] {
     grid-column: 1 / -1;
@@ -1898,8 +1907,7 @@ code {
     flex-shrink: 0;
   }
   .acct-row .copy-field { width: 100%; justify-content: space-between; }
-  .acct-row > .copy-field::before { margin-right: auto; }
-  .acct-edit-btn { grid-row: 1; grid-column: 2; }
+  .acct-cell-action { grid-row: 1; grid-column: 2; }
   .form-row { grid-template-columns: 1fr; }
 
   .cal-month { min-width: 0; font-size: 17px; }
