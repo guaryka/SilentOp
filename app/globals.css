@@ -884,7 +884,7 @@ code {
 .cal-toolbar {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
 }
@@ -956,6 +956,36 @@ code {
 .month-cell.is-current { color: var(--accent); font-weight: 700; }
 .month-cell.is-selected,
 .month-cell.is-selected:hover { background: var(--accent); color: #fff; }
+
+.cal-year { cursor: default; min-width: 90px; }
+.cal-year:hover { background: none; }
+
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.segmented button {
+  height: 28px;
+  padding: 0 14px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.segmented button:hover { color: var(--text); }
+.segmented .seg-active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+.dark .segmented .seg-active { background: var(--surface-3); }
+
+.stat-sep { color: var(--muted); font-weight: 400; }
 
 /* Monthly stats */
 .stats {
@@ -1143,11 +1173,13 @@ code {
 
 
 .cal-empty {
-  padding: 32px 16px;
+  margin-top: 12px;
+  padding: 16px;
   text-align: center;
   font-size: 13px;
   color: var(--muted);
-  border-top: 1px solid var(--border);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
 }
 
 .cal-loading {
@@ -1160,6 +1192,76 @@ code {
 }
 
 .cal-card-wrap { position: relative; }
+
+/* Year view */
+.year-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ym-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 14px 12px;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.12s, transform 0.12s;
+}
+.ym-card:hover { border-color: var(--border-strong); }
+.ym-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ym-card.is-current { border-color: var(--accent); }
+.ym-card.is-future { opacity: 0.55; }
+
+.ym-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ym-name { font-size: 14px; font-weight: 700; }
+
+.ym-pnl {
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ym-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.ym-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.ym-letter {
+  font-size: 9px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--muted);
+}
+
+.ym-day {
+  aspect-ratio: 1.4;
+  border-radius: 3px;
+  background: var(--surface-2);
+}
+.ym-day.is-blank { background: transparent; }
+.ym-day.is-win { background: color-mix(in srgb, var(--green) var(--s), var(--surface-2)); }
+.ym-day.is-loss { background: color-mix(in srgb, var(--red) var(--s), var(--surface-2)); }
+.ym-day.is-flat { background: var(--surface-3); }
+.ym-day.is-today { box-shadow: inset 0 0 0 1.5px var(--accent); }
 
 /* ==========================================================================
    Generic page + panels
@@ -1578,6 +1680,7 @@ code {
   .auth-split { grid-template-columns: 1fr; }
   .auth-aside { display: none; }
   .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .year-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 768px) {
@@ -1638,6 +1741,8 @@ code {
   .form-row { grid-template-columns: 1fr; }
 
   .cal-month { min-width: 0; font-size: 17px; }
+  .year-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .ym-card { padding: 10px; }
   .app-main { min-height: 0; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .stat { padding: 10px 12px; }
