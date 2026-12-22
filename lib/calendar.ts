@@ -48,6 +48,9 @@ export interface PeriodStats {
   tradingDays: number
   winDays: number
   lossDays: number
+  /** Trades that made / lost money (break-even trades count in neither). */
+  tradeWins: number
+  tradeLosses: number
   bestDay: number
   worstDay: number
   avgWinDay: number
@@ -66,6 +69,8 @@ export function summarize(days: DayStats[]): PeriodStats {
     tradingDays: traded.length,
     winDays: winners.length,
     lossDays: losers.length,
+    tradeWins: traded.reduce((s, d) => s + d.wins, 0),
+    tradeLosses: traded.reduce((s, d) => s + d.losses, 0),
     bestDay: winners.length ? Math.max(...winners.map((d) => d.pnl)) : 0,
     worstDay: losers.length ? Math.min(...losers.map((d) => d.pnl)) : 0,
     avgWinDay: winners.length ? sum(winners) / winners.length : 0,

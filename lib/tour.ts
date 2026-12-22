@@ -59,7 +59,7 @@ function calendarSteps(goTo: GoTo, handOff: () => void): DriveStep[] {
       element: '[data-tour="cal-stats"]',
       popover: {
         title: yearView ? 'Year at a glance' : 'Month at a glance',
-        description: 'Net P&L, green vs red days, day win rate, average green / red day and your best and worst day.',
+        description: 'Net P&L, green vs red days, win rate across all trades, average green / red day and your best and worst day.',
         side: 'bottom',
       },
     },

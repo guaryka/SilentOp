@@ -244,8 +244,9 @@ function StatPair({ good, bad }: { good: number; bad: number }) {
 }
 
 function StatsRow({ stats, period }: { stats: PeriodStats; period: View }) {
-  const winRate = stats.tradingDays ? (stats.winDays / stats.tradingDays) * 100 : 0
-  const lossRate = stats.tradingDays ? (stats.lossDays / stats.tradingDays) * 100 : 0
+  // Per trade, not per day
+  const winRate = stats.trades ? (stats.tradeWins / stats.trades) * 100 : 0
+  const lossRate = stats.trades ? (stats.tradeLosses / stats.trades) * 100 : 0
   const label = period === 'month' ? 'Monthly' : 'Yearly'
 
   return (
@@ -265,7 +266,7 @@ function StatsRow({ stats, period }: { stats: PeriodStats; period: View }) {
         </div>
       </div>
       <div className="stat press" onPointerDown={ripple}>
-        <div className="stat-label">Day win rate</div>
+        <div className="stat-label">Win rate</div>
         <div className="stat-value">{winRate.toFixed(0)}%</div>
         <div className="ratio-bar" aria-hidden>
           <span style={{ width: `${winRate}%` }} />

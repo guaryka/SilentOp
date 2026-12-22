@@ -183,7 +183,7 @@ function drawStats(
   o: ExportOptions,
   y: number
 ) {
-  const winRate = s.tradingDays ? Math.round((s.winDays / s.tradingDays) * 100) : 0
+  const winRate = s.trades ? Math.round((s.tradeWins / s.trades) * 100) : 0
   const period = o.view === 'month' ? 'Monthly' : 'Yearly'
 
   type Stat = { label: string; value: { text: string; color: string }[]; sub: string }
@@ -192,7 +192,7 @@ function drawStats(
     items.push({ label: `${period} P&L`, value: [{ text: formatPnL(s.pnl), color: pnlColor(p, s.pnl) }], sub: `${s.trades} trades` })
   }
   items.push({ label: 'Trading days', value: [{ text: String(s.tradingDays), color: p.text }], sub: `${s.winDays} green · ${s.lossDays} red` })
-  items.push({ label: 'Day win rate', value: [{ text: `${winRate}%`, color: p.text }], sub: o.showAmounts ? '' : `${s.trades} trades` })
+  items.push({ label: 'Win rate', value: [{ text: `${winRate}%`, color: p.text }], sub: o.showAmounts ? '' : `${s.trades} trades` })
   if (o.showAmounts) {
     items.push({
       label: 'Best / worst day',
@@ -232,10 +232,10 @@ function drawStats(
     }
 
     // Win-rate bar instead of a sub line
-    if (it.label === 'Day win rate' && s.tradingDays) {
+    if (it.label === 'Win rate' && s.trades) {
       const bw = w - 36
-      const g = (s.winDays / s.tradingDays) * bw
-      const r = (s.lossDays / s.tradingDays) * bw
+      const g = (s.tradeWins / s.trades) * bw
+      const r = (s.tradeLosses / s.trades) * bw
       roundRect(ctx, x + 18, y + 74, bw, 6, 3)
       ctx.fillStyle = p.surface2
       ctx.fill()
