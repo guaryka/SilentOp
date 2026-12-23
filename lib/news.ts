@@ -1,5 +1,4 @@
-import { startOfDay } from 'date-fns'
-import { dayKey } from '@/lib/calendar'
+import type { ZoneClock } from '@/lib/timezone'
 import type { EconomicEvent } from '@/types/supabase'
 
 // Same groups and order as the filter on Forex Factory
@@ -72,20 +71,20 @@ export interface NewsSlot {
 }
 
 export interface NewsDay {
+  /** yyyy-MM-dd */
   key: string
-  date: Date
   slots: NewsSlot[]
 }
 
-/** Local days → release times → events, from events sorted by time. */
-export function groupNews(events: EconomicEvent[]): NewsDay[] {
+/** Days → release times → events, from events sorted by time. */
+export function groupNews(events: EconomicEvent[], clock: ZoneClock): NewsDay[] {
   const days = new Map<string, NewsDay>()
   for (const e of events) {
     const at = new Date(e.event_time)
-    const key = dayKey(at)
+    const key = clock(at).day
     let day = days.get(key)
     if (!day) {
-      day = { key, date: startOfDay(at), slots: [] }
+      day = { key, slots: [] }
       days.set(key, day)
     }
     const time = e.impact === 'Holiday' ? null : at

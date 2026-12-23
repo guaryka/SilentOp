@@ -16,7 +16,8 @@ SilentOp turns the closed trades your MetaTrader EA reports into a clean P&L cal
 - **Quick navigation.** Previous / next, a month-and-year picker, and a *Today* button.
 
 ### Economic news
-- **Weekly calendar.** The Forex Factory calendar with time (in your time zone), currency, impact, forecast and previous. The next release is highlighted with a countdown, and past weeks stay available.
+- **Weekly calendar.** The Forex Factory calendar with time, currency, impact, forecast and previous. The next release is highlighted with a countdown, and past weeks stay available.
+- **Time zone.** Times follow your device. Click the time zone under the title to pick another one; the list can be searched by city, country or GMT offset. The choice is remembered in the browser.
 - **Filter.** Tick the impact, event types and currencies you want to see. The choice is remembered in the browser.
 - **Works where Forex Factory is blocked.** Supabase downloads its weekly export every hour and the app only talks to Supabase. The export has no actual results, only forecast and previous.
 
@@ -160,7 +161,7 @@ app/
   globals.css        Design tokens and all styles
 components/
   calendar/          Month grid, year view, month picker, day drawer, data hook
-  news/              News table, filter panel, data hook
+  news/              News table, filter panel, time zone picker, data hook
   accounts/          Accounts table and dialogs
   auth/              Auth layout and inputs
   layout/            Sidebar
@@ -168,6 +169,7 @@ components/
 lib/
   calendar.ts        P&L grouping and period statistics
   news.ts            News filters, event types and grouping
+  timezone.ts        Time zone list, search and clock
   context/           Selected-account context
   supabase/          Browser and server Supabase clients
 supabase/migrations/ Database schema

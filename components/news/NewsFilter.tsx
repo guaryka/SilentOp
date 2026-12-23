@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
 import { ListFilter } from 'lucide-react'
+import { useDropdown } from '@/components/ui/useDropdown'
 import { CURRENCIES, EVENT_TYPES, IMPACTS, type NewsFilters } from '@/lib/news'
 import { cn } from '@/lib/utils'
 import { Impact } from './Impact'
@@ -14,22 +14,7 @@ const GROUPS: { key: keyof NewsFilters; title: string; options: string[] }[] = [
 
 /** "Filter" button with a panel of tick boxes. Every tick applies right away. */
 export function NewsFilter({ value, onChange }: { value: NewsFilters; onChange: (next: NewsFilters) => void }) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
-    }
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
+  const { open, setOpen, ref } = useDropdown()
 
   return (
     <div ref={ref}>

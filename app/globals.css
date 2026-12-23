@@ -2459,6 +2459,83 @@ html[data-tour-size] .size-dock { transition: none; }
   font-variant-numeric: tabular-nums;
 }
 
+/* Time zone: looks like part of the sentence, opens a list with a search box */
+.news-times { position: relative; }
+.news-times > span { white-space: nowrap; }
+.tz { display: inline; }
+.tz-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  /* The padding makes it easier to hit, the margin hides most of it from the layout */
+  margin: -7px -2px;
+  padding: 7px 6px;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s;
+}
+.tz-btn:hover,
+.tz-btn.is-open { background: var(--surface-2); color: var(--text); }
+.tz-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus-ring); }
+.tz-btn svg { width: 14px; height: 14px; transition: transform 0.15s; }
+.tz-btn.is-open svg { transform: rotate(180deg); }
+
+.tz-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 30;
+  width: min(330px, 100vw - 24px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  color: var(--text);
+  animation: fade-in 0.12s ease-out;
+}
+.tz-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+}
+.tz-search svg { width: 15px; height: 15px; flex-shrink: 0; color: var(--muted); }
+.tz-search input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  border: none;
+  background: none;
+  outline: none;
+  font-size: 13px;
+}
+.tz-search input::placeholder { color: var(--placeholder); }
+
+.tz-list {
+  max-height: min(292px, 50vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
+.tz-list small { margin-left: 4px; font-size: 12px; font-weight: 400; color: var(--muted); }
+.tz-list .is-active { background: var(--surface-2); }
+.tz-offset { flex-shrink: 0; font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--muted); }
+/* Thin line between the main time zones and all others */
+.tz-rest { position: relative; margin-top: 9px; }
+.tz-rest::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--border);
+}
+.tz-none { padding: 20px 12px; text-align: center; font-size: 13px; color: var(--muted); }
+
 /* What is showing, and the Filter button with its panel of tick boxes */
 .news-bar {
   position: relative;
@@ -2609,6 +2686,8 @@ html[data-tour-size] .size-dock { transition: none; }
 
 @media (max-width: 768px) {
   .news-head { flex-wrap: wrap; }
+  .tz-search input { height: 46px; font-size: 16px; } /* iPhones zoom in on anything smaller */
+  .tz-list .select-option { padding-block: 10px; }
   .filter-panel { left: 0; grid-template-columns: 1fr; }
   .filter-panel .filter-options { row-gap: 0; }
   .filter-panel .check { padding: 7px 0; }

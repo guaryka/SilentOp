@@ -1,16 +1,19 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { addDays, addWeeks, format, isSameDay, isSameMonth, isWeekend, startOfDay, startOfWeek, subWeeks } from 'date-fns'
+import { useEffect, useMemo, useState } from 'react'
+import { addDays, addWeeks, format, isSameMonth, isWeekend, parseISO, startOfWeek, subWeeks } from 'date-fns'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { dayKey } from '@/lib/calendar'
 import { CURRENCIES, DEFAULT_FILTERS, EVENT_TYPES, countdown, groupNews, matches, type NewsFilters } from '@/lib/news'
+import { zoneClock } from '@/lib/timezone'
 import { cn } from '@/lib/utils'
 import { Impact } from './Impact'
 import { NewsFilter } from './NewsFilter'
+import { TimeZonePicker } from './TimeZonePicker'
 import { useEvents } from './useEvents'
 
 const FILTERS_KEY = 'silentop_news_filters'
+const ZONE_KEY = 'silentop_timezone'
 const MINUTE = 60_000
 /** An open tab fetches again this often, to pick up new times and forecasts. */
 const REFRESH = 30 * MINUTE
@@ -25,12 +28,25 @@ function loadFilters(): NewsFilters {
   return DEFAULT_FILTERS
 }
 
+/** The time zone picked before; null = follow the device. */
+function loadZone(): string | null {
+  try {
+    const saved = localStorage.getItem(ZONE_KEY)
+    if (saved) zoneClock(saved) // throws when this browser doesn't know the zone
+    return saved || null
+  } catch {
+    return null
+  }
+}
+
 export function EconomicNews() {
   const [now, setNow] = useState(() => new Date())
-  /** 0 = this week, 1 = last week, … */
-  const [weeksBack, setWeeksBack] = useState(0)
+  /** First day of the past week on screen; null = this week */
+  const [pastWeek, setPastWeek] = useState<string | null>(null)
   // Only rendered on the client (after auth), so localStorage is available here.
   const [filters, setFilters] = useState(loadFilters)
+  const [zone, setZone] = useState(loadZone)
+  const clock = useMemo(() => zoneClock(zone), [zone])
 
   // Keeps the countdown moving
   useEffect(() => {
@@ -38,10 +54,14 @@ export function EconomicNews() {
     return () => clearInterval(id)
   }, [])
 
-  const from = subWeeks(startOfWeek(now), weeksBack)
+  // Days of the chosen time zone. date-fns only counts them, it never sees a time.
+  const today = clock(now).day
+  const current = startOfWeek(parseISO(today))
+  const thisWeek = !pastWeek || pastWeek >= dayKey(current)
+  const from = thisWeek ? current : parseISO(pastWeek)
   const to = addWeeks(from, 1)
   const lastDay = addDays(from, 6)
-  const { events, hasOlder, loading, error } = useEvents(from, to, Math.floor(now.getTime() / REFRESH))
+  const { events, hasOlder, loading, error } = useEvents(dayKey(from), dayKey(to), clock, Math.floor(now.getTime() / REFRESH))
 
   const changeFilters = (next: NewsFilters) => {
     setFilters(next)
@@ -50,17 +70,27 @@ export function EconomicNews() {
     } catch {}
   }
 
-  const thisWeek = weeksBack === 0
-  const days = groupNews(events.filter((e) => matches(e, filters)))
+  const changeZone = (next: string | null) => {
+    setZone(next)
+    try {
+      if (next) localStorage.setItem(ZONE_KEY, next)
+      else localStorage.removeItem(ZONE_KEY)
+    } catch {}
+  }
+
+  const showWeek = (start: Date) => setPastWeek(start < current ? dayKey(start) : null)
+
+  const days = groupNews(events.filter((e) => matches(e, filters)), clock)
   const nextTime = thisWeek ? days.flatMap((d) => d.slots).find((s) => s.time && s.time > now)?.time : null
 
   // Keep today in the list even when it is empty: "nothing today" is worth knowing.
-  if (thisWeek && days.length && !isWeekend(now) && !days.some((d) => isSameDay(d.date, now))) {
-    days.push({ key: dayKey(now), date: startOfDay(now), slots: [] })
+  if (thisWeek && days.length && !isWeekend(parseISO(today)) && !days.some((d) => d.key === today)) {
+    days.push({ key: today, slots: [] })
     days.sort((a, b) => a.key.localeCompare(b.key))
   }
 
   const updated = thisWeek && events.length ? new Date(Math.max(...events.map((e) => Date.parse(e.updated_at)))) : null
+  const updatedAt = updated && clock(updated)
   const stale = !!updated && now.getTime() - updated.getTime() > STALE
 
   return (
@@ -68,21 +98,22 @@ export function EconomicNews() {
       <div className="page-head news-head">
         <div>
           <h1 className="page-title">Economic news</h1>
-          <p className="page-sub">
-            Times in {format(now, 'O')}
-            {updated && (
+          <div className="page-sub news-times">
+            Times in <TimeZonePicker value={zone} offset={clock(now).offset} onChange={changeZone} />
+            {updatedAt && (
               <span className={cn(stale && 'neg')}>
                 {' '}
-                · Updated {format(updated, isSameDay(updated, now) ? 'HH:mm' : 'MMM d, HH:mm')}
+                · Updated {updatedAt.day !== today && format(parseISO(updatedAt.day), 'MMM d, ')}
+                {updatedAt.time}
               </span>
             )}
-          </p>
+          </div>
         </div>
 
         <div className="cal-nav" data-tour="news-nav">
           <button
             className="btn btn-ghost icon-btn"
-            onClick={() => setWeeksBack((n) => n + 1)}
+            onClick={() => showWeek(subWeeks(from, 1))}
             disabled={loading || !hasOlder}
             aria-label="Previous week"
             title="Previous week"
@@ -94,7 +125,7 @@ export function EconomicNews() {
           </span>
           <button
             className="btn btn-ghost icon-btn"
-            onClick={() => setWeeksBack((n) => n - 1)}
+            onClick={() => showWeek(addWeeks(from, 1))}
             disabled={thisWeek}
             aria-label="Next week"
             title="Next week"
@@ -143,8 +174,8 @@ export function EconomicNews() {
                   <tbody key={day.key}>
                     <tr className="news-day">
                       <th colSpan={6} scope="rowgroup">
-                        {format(day.date, 'EEE, MMM d')}
-                        {isSameDay(day.date, now) && <span className="cal-today">Today</span>}
+                        {format(parseISO(day.key), 'EEE, MMM d')}
+                        {day.key === today && <span className="cal-today">Today</span>}
                       </th>
                     </tr>
                     {day.slots.length === 0 && (
@@ -154,11 +185,11 @@ export function EconomicNews() {
                     )}
                     {day.slots.map(({ time, events }) => {
                       const next = !!time && time === nextTime
-                      const past = thisWeek && (time ? time <= now : day.date < startOfDay(now))
+                      const past = thisWeek && (time ? time <= now : day.key < today)
                       return events.map((e, i) => (
                         <tr key={e.id} className={cn(next && 'is-next', past && 'is-past')}>
                           <td className={cn('news-time', i > 0 && 'is-repeat')}>
-                            {time ? format(time, 'HH:mm') : 'All day'}
+                            {time ? clock(time).time : 'All day'}
                             {next && i === 0 && <span className="news-in">in {countdown(time.getTime() - now.getTime())}</span>}
                           </td>
                           <td className="news-currency">{e.currency}</td>

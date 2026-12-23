@@ -137,9 +137,20 @@ function newsSteps(onContinue: Continue): DriveStep[] {
       popover: {
         title: 'This week’s releases',
         description:
-          'Times are in your own time zone, and the next release is highlighted with a countdown. Red is high impact, orange medium, yellow low; gray is a bank holiday.',
+          'The next release is highlighted with a countdown. Red is high impact, orange medium, yellow low; gray is a bank holiday.',
         side: 'top',
       },
+    },
+    {
+      element: '[data-tour="news-zone"]',
+      popover: {
+        title: 'Your time zone',
+        description: 'Times follow this device until you pick another time zone here. You can search by city, country or GMT offset.',
+        side: 'bottom',
+        align: 'start',
+      },
+      // The list would open underneath the tour's dark overlay
+      disableActiveInteraction: true,
     },
     {
       element: '[data-tour="news-filter"]',
@@ -149,7 +160,6 @@ function newsSteps(onContinue: Continue): DriveStep[] {
         side: 'bottom',
         align: 'end',
       },
-      // The panel would open underneath the tour's dark overlay
       disableActiveInteraction: true,
     },
     {
