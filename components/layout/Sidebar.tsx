@@ -74,7 +74,7 @@ export function Sidebar({ user }: { user: User }) {
             href={href}
             className={cn('sb-link', pathname === href && 'sb-link-active')}
             aria-current={pathname === href ? 'page' : undefined}
-            data-tour={href === '/accounts' ? 'accounts-link' : undefined}
+            data-tour={`${href.slice(1)}-link`}
             title={tip(label)}
           >
             <Icon />

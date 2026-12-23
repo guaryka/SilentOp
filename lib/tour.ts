@@ -3,11 +3,19 @@ import 'driver.js/dist/driver.css'
 
 /** 'done' | 'dismissed' once the user has answered the tour prompt. */
 export const TOUR_KEY = 'silentop_tour'
-/** Set to the phase to run ('calendar' | 'accounts') before navigating; the page starts it on arrival. */
+/** Set to the phase to run before navigating; the page starts it on arrival. */
 export const TOUR_PENDING_KEY = 'silentop_tour_pending'
 
-export type TourPhase = 'calendar' | 'accounts'
+/** The tour's parts, in order. Each one runs on the page of the same name. */
+export const TOUR_PHASES = ['calendar', 'news', 'accounts'] as const
+export type TourPhase = (typeof TOUR_PHASES)[number]
 type GoTo = (path: string) => void
+/** Ends this part and continues the tour on the page of the next one. */
+type Continue = (next: TourPhase) => void
+
+const LABEL: Record<TourPhase, string> = { calendar: 'Calendar', news: 'News', accounts: 'Accounts' }
+/** What must be on the page before its part can start. */
+const ANCHOR: Record<TourPhase, string> = { calendar: 'cal-nav', news: 'news-nav', accounts: 'acct-add' }
 
 const isMobile = () => window.matchMedia('(max-width: 768px)').matches
 
@@ -18,8 +26,28 @@ const pinSize = (on: boolean) => {
   else delete document.documentElement.dataset[SIZE_PIN]
 }
 
-/** Part 1, on /calendar. Its last step hands over to the Accounts page. */
-function calendarSteps(goTo: GoTo, handOff: () => void): DriveStep[] {
+/** Last step of a part: points at the next page in the menu and continues the tour there. */
+function nextPage(next: TourPhase, onContinue: Continue, title: string, description: string): DriveStep {
+  const button = `Go to ${LABEL[next]} →`
+  const go = () => onContinue(next)
+  return {
+    element: `[data-tour="${next}-link"]`,
+    popover: {
+      title,
+      description,
+      side: isMobile() ? 'bottom' : 'right',
+      nextBtnText: button,
+      doneBtnText: button,
+      onNextClick: go,
+    },
+    // Clicking the highlighted link itself continues the tour too
+    onHighlightStarted: (link) => link?.addEventListener('click', go),
+    onDeselected: (link) => link?.removeEventListener('click', go),
+  }
+}
+
+/** Part 1, on /calendar. */
+function calendarSteps(onContinue: Continue): DriveStep[] {
   const mobile = isMobile()
   const yearView = !!document.querySelector('.year-grid[data-tour="cal-grid"]')
 
@@ -92,25 +120,57 @@ function calendarSteps(goTo: GoTo, handOff: () => void): DriveStep[] {
       onHighlightStarted: () => pinSize(true),
       onDeselected: () => pinSize(false),
     },
-    {
-      element: '[data-tour="accounts-link"]',
-      popover: {
-        title: 'Next: your accounts',
-        description: 'Trades come in per account. Let’s open the Accounts page and see how to set one up.',
-        side: mobile ? 'bottom' : 'right',
-        nextBtnText: 'Go to Accounts →',
-        doneBtnText: 'Go to Accounts →',
-        onNextClick: () => {
-          sessionStorage.setItem(TOUR_PENDING_KEY, 'accounts')
-          handOff()
-          goTo('/accounts')
-        },
-      },
-    },
+    nextPage(
+      'news',
+      onContinue,
+      'Next: economic news',
+      'Big releases can swing the market while you are in a trade. Let’s open the News page and see what is coming up this week.'
+    ),
   ]
 }
 
-/** Part 2, on /accounts. */
+/** Part 2, on /news. */
+function newsSteps(onContinue: Continue): DriveStep[] {
+  return [
+    {
+      element: '[data-tour="news-list"]',
+      popover: {
+        title: 'This week’s releases',
+        description:
+          'Times are in your own time zone, and the next release is highlighted with a countdown. Red is high impact, orange medium, yellow low; gray is a bank holiday.',
+        side: 'top',
+      },
+    },
+    {
+      element: '[data-tour="news-filter"]',
+      popover: {
+        title: 'Pick what you see',
+        description: 'Open this to tick the impact, event types and currencies you want to see. Your choice is remembered on this device.',
+        side: 'bottom',
+        align: 'end',
+      },
+      // The panel would open underneath the tour's dark overlay
+      disableActiveInteraction: true,
+    },
+    {
+      element: '[data-tour="news-nav"]',
+      popover: {
+        title: 'Other weeks',
+        description: 'Every week is saved, so you can step back to earlier ones. Next week appears here on Sunday.',
+        side: 'bottom',
+        align: isMobile() ? 'center' : 'end',
+      },
+    },
+    nextPage(
+      'accounts',
+      onContinue,
+      'Next: your accounts',
+      'Trades come in per account. Let’s open the Accounts page and see how to set one up.'
+    ),
+  ]
+}
+
+/** Part 3, on /accounts. */
 function accountsSteps(): DriveStep[] {
   const mobile = isMobile()
   const hasAccounts = !!document.querySelector('[data-tour="acct-row"]')
@@ -183,19 +243,22 @@ const visible = (s: DriveStep) => {
 
 export function startTour(goTo: GoTo, phase: TourPhase = 'calendar') {
   let handingOff = false
-  const handOff = () => {
+  const onContinue: Continue = (next) => {
+    sessionStorage.setItem(TOUR_PENDING_KEY, next)
     handingOff = true
     tour.destroy()
+    goTo(`/${next}`)
   }
 
   // Only include steps whose target is on screen (e.g. no account select before the first account exists).
-  const steps = (phase === 'calendar' ? calendarSteps(goTo, handOff) : accountsSteps()).filter(visible)
+  const build = { calendar: calendarSteps, news: newsSteps, accounts: accountsSteps }[phase]
+  const steps = build(onContinue).filter(visible)
   if (!steps.length) return
 
   const tour = driver({
     steps,
     showProgress: true,
-    progressText: `${phase === 'calendar' ? 'Calendar' : 'Accounts'} · {{current}} of {{total}}`,
+    progressText: `${LABEL[phase]} · {{current}} of {{total}}`,
     nextBtnText: 'Next',
     prevBtnText: 'Back',
     doneBtnText: 'Done',
@@ -212,13 +275,14 @@ export function startTour(goTo: GoTo, phase: TourPhase = 'calendar') {
   tour.drive()
 }
 
-/** Start a phase once its page has rendered the first target (data may still be loading). */
+/** Start a phase once its page has loaded, or after 4 seconds if the data takes longer. */
 export function startTourWhenReady(goTo: GoTo, phase: TourPhase) {
-  const anchor = phase === 'calendar' ? '[data-tour="cal-nav"]' : '[data-tour="acct-add"]'
+  const anchor = `[data-tour="${ANCHOR[phase]}"]`
   const started = Date.now()
   const tick = () => {
-    if (document.querySelector(anchor) || Date.now() - started > 4000) {
-      // A short pause so loading spinners settle before highlighting.
+    const loaded = document.querySelector(anchor) && !document.querySelector('.spinner')
+    if (loaded || Date.now() - started > 4000) {
+      // A short pause so the layout settles before highlighting.
       setTimeout(() => startTour(goTo, phase), 350)
       return
     }

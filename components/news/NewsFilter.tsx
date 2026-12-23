@@ -38,6 +38,7 @@ export function NewsFilter({ value, onChange }: { value: NewsFilters; onChange: 
         className={cn('btn btn-outline', open && 'is-open')}
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
+        data-tour="news-filter"
       >
         <ListFilter /> Filter
       </button>

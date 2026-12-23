@@ -79,7 +79,7 @@ export function EconomicNews() {
           </p>
         </div>
 
-        <div className="cal-nav">
+        <div className="cal-nav" data-tour="news-nav">
           <button
             className="btn btn-ghost icon-btn"
             onClick={() => setWeeksBack((n) => n + 1)}
@@ -128,7 +128,7 @@ export function EconomicNews() {
           )}
           <div className="cal-card news-card">
             {days.length ? (
-              <table className="news-table">
+              <table className="news-table" data-tour="news-list">
                 <thead>
                   <tr>
                     <th>Time</th>
