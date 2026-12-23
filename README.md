@@ -15,6 +15,11 @@ SilentOp turns the closed trades your MetaTrader EA reports into a clean P&L cal
 - **Day details.** Right-click a day and choose **View details** (tap on mobile) to see every trade, or **Export as image** for a share card of that day. Details show every trade: time, symbol, side, size, entry / exit and net P&L, plus volume and fees.
 - **Quick navigation.** Previous / next, a month-and-year picker, and a *Today* button.
 
+### Economic news
+- **Weekly calendar.** The Forex Factory calendar with time (in your time zone), currency, impact, forecast and previous. The next release is highlighted with a countdown, and past weeks stay available.
+- **Filter.** Tick the impact, event types and currencies you want to see. The choice is remembered in the browser.
+- **Works where Forex Factory is blocked.** Supabase downloads its weekly export every hour and the app only talks to Supabase. The export has no actual results, only forecast and previous.
+
 ### Accounts
 - Add an account with a name, prop firm (The5ers or FTMO) and starting balance.
 - Each account gets a unique, auto-generated **Account ID** that your EA uses to send trades.
@@ -67,12 +72,14 @@ SUPABASE_SERVICE_ROLE_KEY=sb_secret_...            # Secret key. Server-side onl
 
 ### 4. Set up the database
 
-Run the SQL files in `supabase/migrations/` **in order** (`001` → `005`), either in the Supabase **SQL Editor** (role `postgres`) or with the CLI:
+Run the SQL files in `supabase/migrations/` **in order** (`001` → `007`), either in the Supabase **SQL Editor** (role `postgres`) or with the CLI:
 
 ```bash
 npx supabase link --project-ref <project-ref>
 npx supabase db push
 ```
+
+`007` also turns on the `http` and `pg_cron` extensions and starts the hourly news download. It ends with `Loaded N events` when the first download worked.
 
 ### 5. Run
 
@@ -87,6 +94,7 @@ Open **http://localhost:3000/SilentOp/**. The app is served under the `/SilentOp
 | `/SilentOp/auth/` | Sign in |
 | `/SilentOp/forgot-password/` | Password reset |
 | `/SilentOp/calendar/` | Trading calendar |
+| `/SilentOp/news/` | Economic news |
 | `/SilentOp/accounts/` | Account management |
 
 ---
@@ -146,18 +154,20 @@ Only public values belong in the web build. Database passwords and secret keys m
 ```
 app/
   (auth)/            Sign-in and password-reset pages
-  (dashboard)/       Signed-in area: calendar/, accounts/, shared layout with sidebar
+  (dashboard)/       Signed-in area: calendar/, news/, accounts/, shared layout with sidebar
   api/v1/deals/      EA ingest endpoint
   auth/callback/     Supabase auth redirect handler
   globals.css        Design tokens and all styles
 components/
   calendar/          Month grid, year view, month picker, day drawer, data hook
+  news/              News table, filter panel, data hook
   accounts/          Accounts table and dialogs
   auth/              Auth layout and inputs
   layout/            Sidebar
   ui/                Select, modal, theme toggle
 lib/
   calendar.ts        P&L grouping and period statistics
+  news.ts            News filters, event types and grouping
   context/           Selected-account context
   supabase/          Browser and server Supabase clients
 supabase/migrations/ Database schema

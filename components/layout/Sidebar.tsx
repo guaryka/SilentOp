@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { CalendarDays, ChevronsLeft, ChevronsRight, Compass, LogOut, UserRound, Wallet } from 'lucide-react'
+import { CalendarDays, ChevronsLeft, ChevronsRight, Compass, LogOut, Newspaper, UserRound, Wallet } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
@@ -16,6 +16,7 @@ const COLLAPSED_KEY = 'silentop_sidebar_collapsed'
 
 const NAV = [
   { href: '/calendar', label: 'Calendar', icon: CalendarDays },
+  { href: '/news', label: 'News', icon: Newspaper },
   { href: '/accounts', label: 'Accounts', icon: Wallet },
 ]
 

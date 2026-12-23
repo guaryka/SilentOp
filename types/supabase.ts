@@ -177,6 +177,22 @@ export type Database = {
         }
         Relationships: []
       }
+      /** Filled by the database itself (migration 007); the app can only read it. */
+      economic_events: {
+        Row: {
+          id: number
+          event_time: string
+          currency: string
+          title: string
+          impact: 'High' | 'Medium' | 'Low' | 'Holiday'
+          forecast: string | null
+          previous: string | null
+          updated_at: string
+        }
+        Insert: Record<string, never>
+        Update: Record<string, never>
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -197,6 +213,7 @@ export type Profile = Database['public']['Tables']['profiles']['Row']
 export type TradingAccount = Database['public']['Tables']['trading_accounts']['Row']
 export type Trade = Database['public']['Tables']['trades']['Row']
 export type JournalEntry = Database['public']['Tables']['journal_entries']['Row']
+export type EconomicEvent = Database['public']['Tables']['economic_events']['Row']
 
 export interface TradeStats {
   totalTrades: number
