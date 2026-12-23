@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { addDays, addWeeks, format, isSameMonth, isWeekend, parseISO, startOfWeek, subWeeks } from 'date-fns'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { SizeControl, useSize } from '@/components/ui/SizeControl'
 import { dayKey } from '@/lib/calendar'
 import { CURRENCIES, DEFAULT_FILTERS, EVENT_TYPES, countdown, groupNews, matches, type NewsFilters } from '@/lib/news'
 import { zoneClock } from '@/lib/timezone'
@@ -14,6 +15,7 @@ import { useEvents } from './useEvents'
 
 const FILTERS_KEY = 'silentop_news_filters'
 const ZONE_KEY = 'silentop_timezone'
+const SIZE_KEY = 'silentop_news_size'
 const MINUTE = 60_000
 /** An open tab fetches again this often, to pick up new times and forecasts. */
 const REFRESH = 30 * MINUTE
@@ -47,6 +49,7 @@ export function EconomicNews() {
   const [filters, setFilters] = useState(loadFilters)
   const [zone, setZone] = useState(loadZone)
   const clock = useMemo(() => zoneClock(zone), [zone])
+  const [size, setSize] = useSize(SIZE_KEY)
 
   // Keeps the countdown moving
   useEffect(() => {
@@ -94,7 +97,7 @@ export function EconomicNews() {
   const stale = !!updated && now.getTime() - updated.getTime() > STALE
 
   return (
-    <div className="page">
+    <div className="page" style={{ '--scale': size / 100 } as React.CSSProperties}>
       <div className="page-head news-head">
         <div>
           <h1 className="page-title">Economic news</h1>
@@ -147,6 +150,8 @@ export function EconomicNews() {
         </p>
         <NewsFilter value={filters} onChange={changeFilters} />
       </div>
+
+      <SizeControl label="News size" value={size} onChange={setSize} />
 
       {error ? (
         <div className="alert">{error}</div>

@@ -21,13 +21,13 @@ import { useAccount } from '@/lib/context/AccountContext'
 import { dayKey, groupByDay, summarize, type DayStats, type PeriodStats } from '@/lib/calendar'
 import { Select } from '@/components/ui/select'
 import { Menu } from '@/components/ui/Menu'
+import { SizeControl, useSize } from '@/components/ui/SizeControl'
 import { cn, formatPnL, formatPnLCompact, pnlClass } from '@/lib/utils'
 import { ripple } from '@/lib/ripple'
 import { DayDrawer } from './DayDrawer'
 import { DayMenu } from './DayMenu'
 import { ExportDialog } from './ExportDialog'
 import { MonthPicker } from './MonthPicker'
-import { SIZE_DEFAULT, SizeControl, clampSize } from './SizeControl'
 import { YearView } from './YearView'
 import { useTrades } from './useTrades'
 
@@ -49,22 +49,13 @@ export function TradingCalendar() {
   const [exporting, setExporting] = useState(false)
   /** Day (yyyy-MM-dd) being exported from the right-click menu. */
   const [exportDay, setExportDay] = useState<string | null>(null)
-  const [size, setSize] = useState(() => {
-    const n = Number(localStorage.getItem(SIZE_KEY))
-    return n ? clampSize(n) : SIZE_DEFAULT
-  })
+  const [size, setSize] = useSize(SIZE_KEY)
 
   useEffect(() => {
     try {
       localStorage.setItem(VIEW_KEY, view)
     } catch {}
   }, [view])
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(SIZE_KEY, String(size))
-    } catch {}
-  }, [size])
 
   // Month view: whole Monday-first weeks covering the month. Year view: Jan 1 → Jan 1 next year.
   const gridStart = startOfWeek(startOfMonth(month), { weekStartsOn: 1 })
@@ -106,7 +97,7 @@ export function TradingCalendar() {
   })
 
   return (
-    <div className="cal-page" style={{ '--cal-scale': size / 100 } as React.CSSProperties}>
+    <div className="cal-page" style={{ '--scale': size / 100 } as React.CSSProperties}>
       {/* Toolbar */}
       <div className="cal-toolbar">
         <div className="cal-nav" data-tour="cal-nav">
@@ -153,11 +144,11 @@ export function TradingCalendar() {
 
       <StatsRow stats={periodStats} period={view} />
 
-      <SizeControl value={size} onChange={setSize} />
+      <SizeControl label="Calendar size" value={size} onChange={setSize} />
 
       {error && <div className="alert">Could not load trades: {error}</div>}
 
-      <div className="cal-card-wrap" style={{ zoom: size / 100 }}>
+      <div className="cal-card-wrap">
         {loading && (
           <div className="cal-loading">
             <div className="spinner" />

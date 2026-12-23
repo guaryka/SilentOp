@@ -4,12 +4,28 @@ import { useEffect, useRef, useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-export const SIZE_MIN = 70
-export const SIZE_MAX = 150
-export const SIZE_STEP = 5
-export const SIZE_DEFAULT = 100
+const SIZE_MIN = 70
+const SIZE_MAX = 150
+const SIZE_STEP = 5
+const SIZE_DEFAULT = 100
 
-export const clampSize = (n: number) => Math.min(SIZE_MAX, Math.max(SIZE_MIN, Math.round(n / SIZE_STEP) * SIZE_STEP))
+const clampSize = (n: number) => Math.min(SIZE_MAX, Math.max(SIZE_MIN, Math.round(n / SIZE_STEP) * SIZE_STEP))
+
+/** Size in %, remembered in localStorage under `key`. */
+export function useSize(key: string) {
+  const [size, setSize] = useState(() => {
+    const n = Number(localStorage.getItem(key))
+    return n ? clampSize(n) : SIZE_DEFAULT
+  })
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(key, String(size))
+    } catch {}
+  }, [key, size])
+
+  return [size, setSize] as const
+}
 
 /** Hitbox: from the right edge this far in… */
 const EDGE_ZONE = 80
@@ -19,12 +35,11 @@ const EDGE_PAD_Y = 60
 const HIDE_DELAY = 300
 
 /**
- * Vertical, volume-style calendar size slider that slides in when the pointer nears the
- * right edge of the screen. The edge is detected from pointer position (no invisible
- * overlay), so nothing underneath is blocked. Rendered outside the zoomed calendar so it
- * keeps a fixed size.
+ * Vertical, volume-style size slider that slides in when the pointer nears the right edge
+ * of the screen. The edge is detected from pointer position (no invisible overlay), so
+ * nothing underneath is blocked. Render it outside of what it zooms, so it keeps a fixed size.
  */
-export function SizeControl({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+export function SizeControl({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
   const [visible, setVisible] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -81,8 +96,8 @@ export function SizeControl({ value, onChange }: { value: number; onChange: (n: 
       ref={ref}
       className={cn('size-dock', visible && 'is-visible')}
       role="group"
-      aria-label="Calendar size"
-      data-tour="cal-size"
+      aria-label={label}
+      data-tour="size"
       onPointerDown={() => (dragging.current = true)}
       // Keyboard users: show while a control inside has keyboard focus.
       onFocus={(e) => e.target.matches(':focus-visible') && setVisible(true)}
@@ -105,7 +120,7 @@ export function SizeControl({ value, onChange }: { value: number; onChange: (n: 
         step={SIZE_STEP}
         value={value}
         onChange={(e) => onChange(clampSize(Number(e.target.value)))}
-        aria-label="Calendar size"
+        aria-label={label}
         aria-orientation="vertical"
         aria-valuetext={`${value}%`}
         style={{ '--fill': `${pct}%` } as React.CSSProperties}

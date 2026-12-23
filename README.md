@@ -14,11 +14,13 @@ SilentOp turns the closed trades your MetaTrader EA reports into a clean P&L cal
 - **Period stats.** Net P&L, trading days (green / red), win rate (per trade), average green / red day, best / worst day.
 - **Day details.** Right-click a day and choose **View details** (tap on mobile) to see every trade, or **Export as image** for a share card of that day. Details show every trade: time, symbol, side, size, entry / exit and net P&L, plus volume and fees.
 - **Quick navigation.** Previous / next, a month-and-year picker, and a *Today* button.
+- **Size.** Move the pointer to the right edge of the screen to bring up a slider that makes the calendar bigger or smaller. The choice is remembered in the browser.
 
 ### Economic news
 - **Weekly calendar.** The Forex Factory calendar with time, currency, impact, forecast and previous. The next release is highlighted with a countdown, and past weeks stay available.
 - **Time zone.** Times follow your device. Click the time zone under the title to pick another one; the list can be searched by city, country or GMT offset. The choice is remembered in the browser.
 - **Filter.** Tick the impact, event types and currencies you want to see. The choice is remembered in the browser.
+- **Size.** The same slider as on the calendar. The list keeps its own size.
 - **Works where Forex Factory is blocked.** Supabase downloads its weekly export every hour and the app only talks to Supabase. The export has no actual results, only forecast and previous.
 
 ### Accounts
@@ -165,7 +167,7 @@ components/
   accounts/          Accounts table and dialogs
   auth/              Auth layout and inputs
   layout/            Sidebar
-  ui/                Select, modal, theme toggle
+  ui/                Select, menu, modal, size slider, theme toggle
 lib/
   calendar.ts        P&L grouping and period statistics
   news.ts            News filters, event types and grouping

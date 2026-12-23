@@ -26,6 +26,21 @@ const pinSize = (on: boolean) => {
   else delete document.documentElement.dataset[SIZE_PIN]
 }
 
+// The steps below clean up with `signal`, which ends together with the step. onDeselected would miss
+// people who click on before the highlight has finished moving.
+
+/** The size slider, on the calendar and on the news page. */
+function sizeStep(title: string, description: string): DriveStep {
+  return {
+    element: '[data-tour="size"]',
+    popover: { title, description, side: 'left', align: 'center' },
+    onHighlightStarted: (_slider, _step, { signal }) => {
+      pinSize(true)
+      signal?.addEventListener('abort', () => pinSize(false))
+    },
+  }
+}
+
 /** Last step of a part: points at the next page in the menu and continues the tour there. */
 function nextPage(next: TourPhase, onContinue: Continue, title: string, description: string): DriveStep {
   const button = `Go to ${LABEL[next]} →`
@@ -41,8 +56,7 @@ function nextPage(next: TourPhase, onContinue: Continue, title: string, descript
       onNextClick: go,
     },
     // Clicking the highlighted link itself continues the tour too
-    onHighlightStarted: (link) => link?.addEventListener('click', go),
-    onDeselected: (link) => link?.removeEventListener('click', go),
+    onHighlightStarted: (link, _step, { signal }) => link?.addEventListener('click', go, { signal }),
   }
 }
 
@@ -108,18 +122,10 @@ function calendarSteps(onContinue: Continue): DriveStep[] {
             side: 'top',
           },
     },
-    {
-      element: '[data-tour="cal-size"]',
-      popover: {
-        title: 'Calendar size',
-        description:
-          'Move your pointer to the right edge of the screen to bring up this slider. Drag it, or use + and −, to make the calendar bigger or smaller; click the % to reset to 100%. Your size is remembered on this device.',
-        side: 'left',
-        align: 'center',
-      },
-      onHighlightStarted: () => pinSize(true),
-      onDeselected: () => pinSize(false),
-    },
+    sizeStep(
+      'Calendar size',
+      'Move your pointer to the right edge of the screen to bring up this slider. Drag it, or use + and −, to make the calendar bigger or smaller; click the % to reset to 100%. Your size is remembered on this device.'
+    ),
     nextPage(
       'news',
       onContinue,
@@ -171,6 +177,10 @@ function newsSteps(onContinue: Continue): DriveStep[] {
         align: isMobile() ? 'center' : 'end',
       },
     },
+    sizeStep(
+      'News size',
+      'The same slider as on the calendar: move your pointer to the right edge of the screen to bring it up. The news list keeps its own size.'
+    ),
     nextPage(
       'accounts',
       onContinue,
@@ -278,7 +288,6 @@ export function startTour(goTo: GoTo, phase: TourPhase = 'calendar') {
     stagePadding: 6,
     stageRadius: 10,
     onDestroyed: () => {
-      pinSize(false)
       if (!handingOff) localStorage.setItem(TOUR_KEY, 'done')
     },
   })
